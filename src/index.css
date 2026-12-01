@@ -36,3 +36,4 @@ body { font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSy
 @keyframes map-flow { to { stroke-dashoffset: -20; } }
 .map-pulse { transform-box: fill-box; transform-origin: center; animation: map-pulse 1.6s ease-out infinite; }
 .map-flow { stroke-dasharray: 8 4; animation: map-flow 1s linear infinite; }
+.map-node rect:last-of-type { transition: filter .15s; } .map-node:hover rect { filter: drop-shadow(0 4px 8px rgba(225, 29, 72, .25)); } .map-node:focus { outline: none; } .map-node:focus-visible rect { stroke: #6366F1; stroke-width: 2; }
