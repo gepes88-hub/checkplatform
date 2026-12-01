@@ -32,3 +32,7 @@ body { font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSy
 @keyframes showcase-prog { from { width: 0; } to { width: 100%; } }
 .showcase-in { animation: showcase-in .5s cubic-bezier(.2, .7, .2, 1) both; }
 .showcase-prog { width: 0; animation: showcase-prog linear forwards; }
+@keyframes map-pulse { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.18); } }
+@keyframes map-flow { to { stroke-dashoffset: -20; } }
+.map-pulse { transform-box: fill-box; transform-origin: center; animation: map-pulse 1.6s ease-out infinite; }
+.map-flow { stroke-dasharray: 8 4; animation: map-flow 1s linear infinite; }

@@ -1,29 +1,30 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { useEffect, useMemo, useState } from 'react';
-import { Banknote, ChevronLeft, ChevronRight, Frown, Pause, Play, TrendingDown, UserMinus } from 'lucide-react';
-import { MODULES, type ImpactCat, type ShowcaseModule } from '../../lib/showcase';
+import { ChevronLeft, ChevronRight, ClipboardList, FileText, Mic, Network, Pause, Play } from 'lucide-react';
+import { MODULES, ROOT, TOOL, type Evidence, type ShowcaseModule } from '../../lib/showcase';
+import { ModuleMap } from './ModuleMap';
 import { FRAMES } from './frames';
 
 const AUTO_MS = 8000;
-const CAT_ICON: Record<ImpactCat, typeof UserMinus> = { talent: UserMinus, prod: TrendingDown, fin: Banknote, cult: Frown };
-const NAME = Object.fromEntries(MODULES.map((m) => [m.id, m.n]));
 /** 셀프 체크·과거 진단에서 신호가 강하다고 가정한 모듈(사이드바 빨간 점) — 지금은 예시 */
 const SIGNAL = new Set(['M1', 'M2', 'M9']);
 
 /** 홈 오른쪽: macOS 앱 창 모양의 '모듈 쇼케이스'. 8초마다 다음 모듈로 넘어간다. */
 export function ModuleShowcase() {
   const [cur, setCur] = useState(1);
+  const [view, setView] = useState<'module' | 'map'>('module');
+  const [mapSrc, setMapSrc] = useState(1);
   const [playing, setPlaying] = useState(true);
   const [tick, setTick] = useState(0); // 진행바 재시작용
   const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
   useEffect(() => {
-    if (!playing || reduce) return;
+    if (!playing || reduce || view === 'map') return;
     const t = setTimeout(() => setCur((c) => (c + 1) % MODULES.length), AUTO_MS);
     return () => clearTimeout(t);
-  }, [cur, playing, tick, reduce]);
+  }, [cur, playing, tick, reduce, view]);
 
-  const go = (i: number) => { setCur((i + MODULES.length) % MODULES.length); setTick((x) => x + 1); };
+  const go = (i: number) => { setView('module'); setCur((i + MODULES.length) % MODULES.length); setTick((x) => x + 1); };
   const m = MODULES[cur];
 
   return (
@@ -39,13 +40,15 @@ export function ModuleShowcase() {
 
       {/* 사이드바 */}
       <nav className="bg-[#f2f2f7]/95 border-r border-[#e3e3e8] px-2 py-3 flex flex-col gap-0.5 overflow-y-auto" aria-label="모듈">
-        <div className="text-[10.5px] font-bold text-[#8e8e93] px-2.5 pt-2 pb-1">헬스체크</div>
-        <div className="flex items-center gap-2 px-2.5 py-1.5 text-[12px] font-semibold text-[#8e8e93] overflow-hidden"><span className="mono text-[9.5px] w-[18px]">◎</span><span className="whitespace-nowrap">전체 14개 영역</span></div>
+        <div className="text-[10.5px] font-bold text-[#8e8e93] px-2.5 pt-2 pb-1">전체 보기</div>
+        <button onClick={() => setView('map')} aria-current={view === 'map'}
+          className={`flex items-center gap-2 px-2.5 py-1.5 rounded-[7px] text-left text-[12.5px] font-semibold text-rose-700 ${view === 'map' ? 'bg-rose-100' : 'hover:bg-black/5'}`}>
+          <Network size={13} className="shrink-0" /><span className="whitespace-nowrap">모듈 연결 지도</span></button>
         <div className="text-[10.5px] font-bold text-[#8e8e93] px-2.5 pt-3 pb-1">모듈 딥진단</div>
         {MODULES.map((x, i) => (
-          <button key={x.id} onClick={() => go(i)} aria-current={i === cur}
-            className={`flex items-center gap-2 px-2.5 py-1.5 rounded-[7px] text-left text-[12.5px] font-semibold ${i === cur ? 'bg-[#dfe6fd] text-blue-700' : 'text-[#1c1c1e] hover:bg-black/5'}`}>
-            <span className={`mono text-[9.5px] w-[18px] ${i === cur ? 'text-blue-600' : 'text-[#8e8e93]'}`}>{x.id}</span>
+          <button key={x.id} onClick={() => go(i)} aria-current={view === 'module' && i === cur}
+            className={`flex items-center gap-2 px-2.5 py-1.5 rounded-[7px] text-left text-[12.5px] font-semibold ${view === 'module' && i === cur ? 'bg-[#dfe6fd] text-blue-700' : 'text-[#1c1c1e] hover:bg-black/5'}`}>
+            <span className={`mono text-[9.5px] w-[18px] ${view === 'module' && i === cur ? 'text-blue-600' : 'text-[#8e8e93]'}`}>{x.id}</span>
             <span className="truncate">{x.n}</span>
             {SIGNAL.has(x.id) && <s className="ml-auto w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />}
           </button>
@@ -55,6 +58,12 @@ export function ModuleShowcase() {
       {/* 본문 */}
       <div className="relative min-h-0 min-w-0 flex flex-col overflow-hidden bg-[#eef1fb]">
         <Blur />
+        {view === 'map' ? (
+          <div className="relative px-4 pt-3 pb-1.5">
+            <div className="mono text-[11px] font-bold tracking-[.16em] grad-text">SYSTEM VIEW</div>
+            <h2 className="text-[21px] font-extrabold tracking-tight mt-0.5 flex items-baseline gap-2.5">모듈 연결 지도<small className="text-[13px] font-semibold text-slate-500">한 곳의 문제가 어디로 번지는가</small></h2>
+          </div>
+        ) : (<>
         <div className="relative flex items-end justify-between px-4 pt-3 pb-1.5">
           <div className="min-w-0">
             <div className="mono text-[11px] font-bold tracking-[.16em] grad-text">MODULE {String(cur + 1).padStart(2, '0')}</div>
@@ -68,22 +77,28 @@ export function ModuleShowcase() {
           </div>
         </div>
         {playing && !reduce && <div className="relative mx-4 h-0.5 rounded bg-white/70 overflow-hidden"><i key={`${cur}-${tick}`} className="block h-full bg-gradient-to-r from-blue-600 to-purple-500 showcase-prog" style={{ animationDuration: `${AUTO_MS}ms` }} /></div>}
-        <Slide key={cur} m={m} />
+        </>)}
+        {view === 'map' ? <ModuleMap key={`map-${mapSrc}`} src={mapSrc} onSrc={setMapSrc} /> : <Slide key={cur} m={m} />}
         <div className="relative px-4 pb-2.5 flex justify-between text-[10.5px] text-slate-500">
           <span>수치는 업종·규모 평균 예시 · 진단 후 이 회사 데이터로 다시 그려집니다</span>
-          <span className="hidden xl:inline truncate ml-3">근거 · {m.src}</span>
+          {view === 'module' && <span className="hidden xl:inline truncate ml-3">근거 · {m.src}</span>}
         </div>
       </div>
     </div>
   );
 }
 
+const EV: Record<Evidence, string> = { 규정: 'bg-fuchsia-50 text-fuchsia-700', 설문: 'bg-blue-50 text-blue-700', 인터뷰: 'bg-violet-50 text-violet-700', 데이터: 'bg-cyan-50 text-cyan-700' };
+
 function Slide({ m }: { m: ShowcaseModule }) {
   const svg = useMemo(() => FRAMES[m.sig[1]]?.(m.sig[2]) ?? '', [m]);
+  const tool = TOOL[m.id];
+  const avg = m.mat.reduce((a, b) => a + b[1], 0) / m.mat.length;
   return (
-    <div className="relative flex-1 min-h-0 grid gap-2.5 px-4 pt-2.5 pb-2.5 showcase-in" style={{ gridTemplateColumns: 'minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr)', gridTemplateRows: '1fr 1fr .82fr' }}>
+    <div className="relative flex-1 min-h-0 grid gap-2.5 px-4 pt-2.5 pb-2.5 showcase-in"
+      style={{ gridTemplateColumns: 'minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr)', gridTemplateRows: '1fr 1fr .82fr', gridTemplateAreas: '"sig sig tool" "sig sig tool" "root kpi goal"' }}>
       {/* 대표 프레임 */}
-      <Card className="col-span-2 row-span-2">
+      <Card style={{ gridArea: 'sig' }}>
         <Head n="FRAME" t={m.sig[0]} />
         <svg className="flex-1 w-full min-h-0" viewBox="0 0 520 280" preserveAspectRatio="xMidYMid meet" dangerouslySetInnerHTML={{ __html: svg }} />
         <div className="mt-1.5 flex gap-2.5 items-start px-3 py-2 rounded-[10px] bg-gradient-to-br from-rose-600/[.06] to-purple-500/[.06] text-xs text-slate-700 leading-relaxed">
@@ -91,82 +106,71 @@ function Slide({ m }: { m: ShowcaseModule }) {
         </div>
       </Card>
 
-      {/* 01 이슈 연쇄 */}
-      <Card>
-        <Head n="01" t="이슈 연쇄" meta="방치 시" />
-        <div className="flex-1 flex flex-col justify-center gap-1.5">
-          <div className="px-2.5 py-2 rounded-[10px] bg-rose-50 shadow-[inset_0_0_0_1px_#fecdd3] text-[12.5px] font-extrabold">{m.iss[0]}<small className="block text-[10.5px] text-rose-800 font-semibold">{m.iss[1]}</small></div>
-          <div className="grid grid-cols-3 gap-1.5 relative before:absolute before:left-[16%] before:right-[16%] before:-top-1 before:border-t-[1.5px] before:border-dashed before:border-rose-300">
-            {m.iss[2].map(([c, n, l]) => { const I = CAT_ICON[c]; return (
-              <div key={n} className="bg-white rounded-[10px] shadow-[inset_0_0_0_1px_#eef0f6] px-1 py-2 text-center min-w-0">
-                <div className="w-6 h-6 mx-auto rounded-[7px] grid place-items-center bg-rose-50 text-rose-600"><I size={14} /></div>
-                <b className="block text-[10.5px] 2xl:text-[11px] font-extrabold mt-1 leading-tight">{n}</b>
-                <small className="mono text-[9.5px] text-slate-500">{l}</small>
-              </div>); })}
-          </div>
+      {/* 진단 툴 */}
+      <Card style={{ gridArea: 'tool' }}>
+        <Head n="TOOL" t="진단 툴" meta={`기간 ${m.cfg[3]}`} />
+        <div className="flex-1 min-h-0 flex flex-col divide-y divide-dashed divide-slate-200">
+          <ToolRow icon={<ClipboardList size={13} />} tone="bg-blue-50 text-blue-600" title="서베이" meta={`${tool.sv[0]} · ${tool.sv[1]}`}>
+            <div className="flex flex-wrap gap-1 mt-1.5">{tool.sv[2].map((x) => <span key={x} className="text-[10.5px] font-bold text-blue-700 bg-blue-50 rounded-md px-1.5 py-0.5">{x}</span>)}</div>
+          </ToolRow>
+          <ToolRow icon={<Mic size={13} />} tone="bg-violet-50 text-violet-600" title="인터뷰" meta={tool.iv[0]}>
+            <div className="mt-1 flex flex-col gap-0.5">{tool.iv[1].map((x) => <div key={x} className="text-[11px] text-slate-700 pl-2 border-l-2 border-violet-200 leading-snug">“{x}”</div>)}</div>
+          </ToolRow>
+          <ToolRow icon={<FileText size={13} />} tone="bg-fuchsia-50 text-fuchsia-600" title="문헌·데이터" meta={`${tool.dc.length}종 판독`}>
+            <div className="mt-1 flex flex-col gap-0.5">{tool.dc.map((x) => <span key={x} className="text-[10.5px] text-slate-700 font-semibold flex items-center gap-1 truncate"><FileText size={11} className="text-fuchsia-600 shrink-0" />{x}</span>)}</div>
+          </ToolRow>
         </div>
       </Card>
 
-      {/* 02 핵심 지표 (불릿 차트) */}
-      <Card>
+      {/* 01 Root Cause */}
+      <Card style={{ gridArea: 'root' }}>
+        <Head n="01" t="Root Cause" meta="근본 원인" />
+        <div className="relative flex-1 flex flex-col justify-center gap-1 before:absolute before:left-[10px] before:top-3 before:bottom-3 before:border-l-[1.5px] before:border-dashed before:border-rose-300">
+          {ROOT[m.id].map(([t, ev], k) => (
+            <div key={t} className="relative grid grid-cols-[22px_1fr_auto] gap-2 items-center py-0.5">
+              <span className="w-[21px] h-[21px] rounded-full grid place-items-center mono text-[10.5px] font-extrabold text-white bg-gradient-to-br from-rose-400 to-rose-700 shadow-[0_0_0_3px_#fff] z-[1]">{k + 1}</span>
+              <b className="text-xs font-extrabold truncate">{t}</b>
+              <span className={`text-[9.5px] font-extrabold rounded px-1.5 py-0.5 whitespace-nowrap ${EV[ev]}`}>{ev}</span>
+            </div>
+          ))}
+        </div>
+        <div className="mt-1.5 hidden min-[1400px]:flex items-center gap-2 px-2.5 py-1 rounded-[9px] bg-gradient-to-r from-rose-50 to-pink-50 shadow-[inset_0_0_0_1px_#fecdd3] text-[11.5px] font-extrabold text-rose-800 truncate"><span className="text-rose-600">→</span>{m.iss[0]}</div>
+      </Card>
+
+      {/* 02 핵심 지표 */}
+      <Card style={{ gridArea: 'kpi' }}>
         <Head n="02" t="핵심 지표" meta="│ 업계 기준" />
-        <div className="flex-1 flex flex-col justify-center gap-2.5">
+        <div className="flex-1 flex flex-col justify-center gap-1.5">
           {m.kpi.map(([a, v, u, bench, inv]) => {
             const num = typeof v === 'number' ? v : 0;
             const mx = Math.max(num, bench) * 1.35 || 1;
             const good = inv ? num <= bench : num >= bench;
             return (
               <div key={a}>
-                <div className="flex justify-between text-[11.5px] font-semibold text-slate-700"><span className="truncate">{a}</span>
+                <div className="flex justify-between text-[11px] font-semibold text-slate-700"><span className="truncate">{a}</span>
                   <span className="whitespace-nowrap"><b className="text-[13px] font-extrabold text-slate-900">{v}{u}</b><em className={`not-italic mono text-[10px] font-bold ml-1.5 ${good ? 'text-emerald-600' : 'text-rose-600'}`}>{good ? '양호' : '미달'}</em></span></div>
-                <div className="relative h-2 rounded mt-1" style={{ background: inv ? 'linear-gradient(90deg,#dcfce7 0 33%,#fef3c7 33% 66%,#fee2e2 66%)' : 'linear-gradient(90deg,#fee2e2 0 33%,#fef3c7 33% 66%,#dcfce7 66%)' }}>
-                  <i className="absolute left-0 top-0.5 h-1 rounded-sm bg-slate-900" style={{ width: `${(num / mx) * 100}%` }} />
-                  <s className="absolute -top-[3px] w-0.5 h-3.5 bg-blue-600" style={{ left: `${(bench / mx) * 100}%` }} />
+                <div className="relative h-1.5 rounded mt-0.5" style={{ background: inv ? 'linear-gradient(90deg,#dcfce7 0 33%,#fef3c7 33% 66%,#fee2e2 66%)' : 'linear-gradient(90deg,#fee2e2 0 33%,#fef3c7 33% 66%,#dcfce7 66%)' }}>
+                  <i className="absolute left-0 top-px h-1 rounded-sm bg-slate-900" style={{ width: `${(num / mx) * 100}%` }} />
+                  <s className="absolute -top-[3px] w-0.5 h-3 bg-blue-600" style={{ left: `${(bench / mx) * 100}%` }} />
                 </div>
               </div>);
           })}
         </div>
       </Card>
 
-      {/* 03 HR 성숙도 */}
-      <Card>
-        <Head n="03" t="HR 성숙도" meta={`● 현재 ◇ 목표 L${m.to}`} />
+      {/* 03 HR 성숙도 목표 */}
+      <Card style={{ gridArea: 'goal' }}>
+        <Head n="03" t="HR 성숙도 목표" meta={`L${avg.toFixed(1)} → L${m.to}.0`} />
         <div className="flex-1 flex flex-col justify-center gap-2">
           {m.mat.map(([n, lv]) => (
-            <div key={n} className="grid grid-cols-[62px_1fr_30px] gap-2 items-center text-[11.5px] font-semibold text-slate-700">
+            <div key={n} className="grid grid-cols-[56px_1fr_30px] gap-2 items-center text-[11px] font-bold text-slate-700">
               <span className="truncate">{n}</span>
-              <div className="relative grid grid-cols-4 gap-0.5 h-2">
-                {[1, 2, 3, 4].map((k) => <s key={k} className="rounded-sm" style={{ background: k <= Math.floor(lv) ? 'linear-gradient(90deg,#93c5fd,#6366f1)' : k > lv && k - lv < 1 ? 'linear-gradient(90deg,#c7d2fe 50%,#eef0f6 50%)' : '#eef0f6' }} />)}
-                <b className="absolute -top-0.5 w-3 h-3 rounded-full bg-white shadow-[0_0_0_2.5px_#4f46e5]" style={{ left: `calc(${((lv - 1) / 3) * 100}% - 6px)` }} />
-                <u className="absolute -top-0.5 w-[11px] h-[11px] rotate-45 border-2 border-fuchsia-600 bg-white" style={{ left: `calc(${((m.to - 1) / 3) * 100}% - 6px)` }} />
+              <div className="relative h-1.5 rounded bg-slate-100">
+                <i className="absolute left-0 top-0 bottom-0 rounded bg-gradient-to-r from-blue-300 to-indigo-500 min-w-[4px]" style={{ width: `${((lv - 1) / 3) * 100}%` }} />
+                <u className="absolute -top-[3px] w-2.5 h-2.5 -ml-[5px] rotate-45 border-2 border-fuchsia-600 bg-white" style={{ left: `${((m.to - 1) / 3) * 100}%` }} />
               </div>
-              <em className="not-italic mono text-[11px] font-extrabold text-slate-900">L{lv}</em>
+              <em className="not-italic mono text-[10.5px] font-extrabold text-slate-900">L{lv}</em>
             </div>
-          ))}
-          <div className="hidden 2xl:grid grid-cols-[62px_repeat(4,1fr)_30px] gap-x-2 mono text-[8px] text-slate-400 whitespace-nowrap"><span className="col-start-2">Reactive</span><span>Systematic</span><span>Strategic</span><span>Agile</span></div>
-        </div>
-      </Card>
-
-      {/* 04 연관 모듈 */}
-      <Card>
-        <Head n="04" t="연관 모듈" meta="선 굵기 = 연결 강도" />
-        <svg viewBox="0 0 300 130" className="flex-1 w-full min-h-0" aria-label="연관 모듈">
-          <defs><linearGradient id="ng" x1="0" x2="1"><stop offset="0" stopColor="#2563eb" /><stop offset="1" stopColor="#a855f7" /></linearGradient></defs>
-          {m.rel.map(([id, w], i) => { const a = ((-160 + i * 70) * Math.PI) / 180, x = 150 + 105 * Math.cos(a), y = 62 + 50 * Math.sin(a) + 28;
-            return <line key={id} x1={150} y1={74} x2={x} y2={y} stroke="url(#ng)" strokeWidth={w * 1.4} strokeLinecap="round" />; })}
-          {m.rel.map(([id], i) => { const a = ((-160 + i * 70) * Math.PI) / 180, x = 150 + 105 * Math.cos(a), y = 62 + 50 * Math.sin(a) + 28;
-            return <g key={id}><rect x={x - 38} y={y - 13} width={76} height={26} rx={13} fill="#fff" stroke="#e9d5ff" /><text x={x} y={y + 4} textAnchor="middle" fontSize={11} fontWeight={800} fill="#7c3aed">{id} {NAME[id]}</text></g>; })}
-          <rect x={106} y={60} width={88} height={30} rx={15} fill="url(#ng)" />
-          <text x={150} y={79} textAnchor="middle" fontSize={12} fontWeight={850} fill="#fff">{m.id} {m.n}</text>
-        </svg>
-      </Card>
-
-      {/* 05 진단 구성 */}
-      <Card>
-        <Head n="05" t="진단 구성" />
-        <div className="grid grid-cols-2 gap-1.5 flex-1 content-center">
-          {(['문항', '인터뷰', '자료', '기간'] as const).map((k, i) => (
-            <div key={k} className="px-2.5 py-1.5 rounded-[9px] bg-slate-50 min-w-0"><span className="block text-[10.5px] text-slate-500 font-semibold">{k}</span><b title={m.cfg[i]} className="text-[12px] font-extrabold block truncate 2xl:whitespace-normal 2xl:leading-snug">{m.cfg[i]}</b></div>
           ))}
         </div>
       </Card>
@@ -174,8 +178,17 @@ function Slide({ m }: { m: ShowcaseModule }) {
   );
 }
 
-function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`min-h-0 overflow-hidden flex flex-col rounded-[14px] bg-white/[.88] shadow-[inset_0_0_0_1px_#fff,0_14px_30px_-24px_rgba(30,41,99,.55)] px-3 py-2.5 ${className}`}>{children}</div>;
+function ToolRow({ icon, tone, title, meta, children }: { icon: ReactNode; tone: string; title: string; meta: string; children: ReactNode }) {
+  return (
+    <div className="py-2 min-w-0">
+      <div className="flex items-center gap-2"><span className={`w-6 h-6 rounded-[7px] grid place-items-center ${tone}`}>{icon}</span><b className="text-[12.5px] font-extrabold">{title}</b><em className="not-italic ml-auto text-[10.5px] text-slate-500 font-bold truncate">{meta}</em></div>
+      {children}
+    </div>
+  );
+}
+
+function Card({ children, className = '', style }: { children: ReactNode; className?: string; style?: CSSProperties }) {
+  return <div style={style} className={`min-h-0 overflow-hidden flex flex-col rounded-[14px] bg-white/[.88] shadow-[inset_0_0_0_1px_#fff,0_14px_30px_-24px_rgba(30,41,99,.55)] px-3 py-2.5 ${className}`}>{children}</div>;
 }
 function Head({ n, t, meta }: { n: string; t: string; meta?: string }) {
   return (
