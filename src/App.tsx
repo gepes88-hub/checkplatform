@@ -11,12 +11,13 @@ import SelfCheck from './pages/SelfCheck';
 import Survey from './pages/Survey';
 import Interview from './pages/Interview';
 import Admin from './pages/Admin';
-import RoomOverview from './pages/room/RoomOverview';
+import RoomHome from './pages/room/RoomHome';
+import RoomPay from './pages/room/RoomPay';
+import RoomReview from './pages/room/RoomReview';
 import RoomDesign from './pages/room/RoomDesign';
 import RoomSurvey from './pages/room/RoomSurvey';
 import RoomInterviews from './pages/room/RoomInterviews';
 import RoomDocuments from './pages/room/RoomDocuments';
-import RoomAnalysis from './pages/room/RoomAnalysis';
 import RoomReport from './pages/room/RoomReport';
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -39,12 +40,13 @@ export default function App() {
       <Route path="/new" element={<RequireAuth><NewDiagnosis /></RequireAuth>} />
       <Route path="/admin" element={<RequireAuth><Admin /></RequireAuth>} />
       <Route path="/room/:id" element={<RequireAuth><SecureRoom /></RequireAuth>}>
-        <Route index element={<RoomOverview />} />
+        <Route index element={<RoomHome />} />
+        <Route path="pay" element={<RoomPay />} />
         <Route path="design" element={<RoomDesign />} />
         <Route path="survey" element={<RoomSurvey />} />
         <Route path="interviews" element={<RoomInterviews />} />
         <Route path="documents" element={<RoomDocuments />} />
-        <Route path="analysis" element={<RoomAnalysis />} />
+        <Route path="analysis" element={<RoomReview />} />
         <Route path="report" element={<RoomReport />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

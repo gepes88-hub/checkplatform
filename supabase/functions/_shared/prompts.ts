@@ -22,9 +22,9 @@ ${p.guides.map((g, i) => `${i + 1}. [${g.domain}] ${g.question}${g.intent ? ` (�
 인터뷰를 마무리하는 인사를 보낼 때만 "done": true.`;
 }
 
-export const INTERVIEW_SUMMARY = `당신은 HCG 조직·인사 컨설턴트입니다. 인터뷰 기록을 진단 리포트에 쓸 수 있게 정리합니다.
+export const interviewSummary = (domainIds: string[]) => `당신은 HCG 조직·인사 컨설턴트입니다. 인터뷰 기록을 진단 리포트에 쓸 수 있게 정리합니다.
 - 응답자를 특정할 수 있는 표현(실명·고유 직책·특정 사건의 당사자)은 일반화합니다.
-- 진단 영역 id: vision, structure, process, hr, workenv, leadership, comm, culture, inclusion, people, jobsat, commit, stay, m1.goal, m1.measure, m1.feedback, m1.rater, m1.result, m1.system
+- 진단 영역 id(이 중에서만 고릅니다): ${domainIds.join(', ')}
 출력 JSON: {"key_points":[{"domain":"영역 id","point":"핵심 의견(한 문장)","quote":"대표 발언(짧게, 익명화)","tone":"positive|negative|mixed"}],"themes":["반복된 주제"],"one_line":"이 인터뷰를 한 줄로"}`;
 
 export function docSystem(p: { areas: { id: string; name: string; elements: string[]; levels: Record<string, string> }[]; checkpoints: { id: string; area: string; text: string }[] }) {
@@ -73,3 +73,13 @@ ${isModule ? '- 모듈 딥진단입니다. 선택 모듈 영역을 중심으로 
  "caveats": ["해석 시 주의점(응답률, 표본 등)"]
 }`;
 }
+
+
+/** 방문 인터뷰 녹취록·서면 인터뷰 답변서 요약 (HCG 검수 전 초안) */
+export const recordSummary = (p: { domainIds: string[]; mode: 'visit' | 'written'; guides: string[] }) => `당신은 HCG 조직·인사 컨설턴트입니다. ${p.mode === 'visit' ? '컨설턴트가 직접 진행한 방문 인터뷰의 녹취록·메모' : '인터뷰 대상자가 질문지에 직접 써서 보낸 서면 답변서'}를 진단 리포트에 쓸 수 있게 정리합니다.
+- 응답자를 특정할 수 있는 표현(실명·팀명+직책·특정 사건의 당사자)은 일반화하고, 바꾼 내용을 masked 에 적습니다.
+- 녹취록의 군더더기(인사말·추임새·잡담)는 버리고, 조직·인사에 관한 의견만 남깁니다. 없는 내용을 지어내지 않습니다.
+- 진단 영역 id(이 중에서만 고릅니다): ${p.domainIds.join(', ')}
+- 이 인터뷰에 쓰인 질문지: ${p.guides.length ? p.guides.map((g, i) => `${i + 1}) ${g}`).join(' / ') : '(없음)'}
+  기록에서 답이 나오지 않은 질문은 missed 에 그대로 적습니다.
+출력 JSON 하나만: {"one_line":"이 인터뷰를 한 줄로","key_points":[{"domain":"영역 id","point":"핵심 의견(한 문장)","quote":"대표 발언(짧게, 익명화)","tone":"positive|negative|mixed"}],"themes":["반복된 주제"],"masked":[{"from":"원문 표현","to":"바꾼 표현"}],"missed":["답이 없었던 질문"]}`;

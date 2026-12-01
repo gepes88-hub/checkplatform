@@ -1,10 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { NavLink, Outlet, useNavigate, useParams } from 'react-router-dom';
+import { Navigate, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { BarChart3, ClipboardList, FileText, FolderLock, LayoutGrid, Lock, LogOut, MessagesSquare, ScrollText, ShieldCheck, Check } from 'lucide-react';
+import { Lock, LogOut, Check } from 'lucide-react';
 import { supabase, q } from '../../lib/supabase';
 import { cx, fmtDate } from '../../lib/format';
-import { STATUS_LABEL, type Diagnosis } from '../../lib/types';
+import type { Diagnosis } from '../../lib/types';
+import { reportDate, dday, md, stageRange, STAGES, TOTAL_WEEKS } from '../../lib/journey';
+import { useJourney } from '../../lib/useJourney';
 import { useSession } from '../../state/session';
 import { Mark } from '../Brand';
 import { Spinner, ErrorBox } from '../ui';
@@ -71,59 +73,35 @@ export function SecureRoom() {
 
   const diag = d.data;
   const viewer = profile?.email ?? '';
-  const nav_items = [
-    { to: '', end: true, icon: <LayoutGrid size={16} />, label: '개요' },
-    { to: 'design', icon: <ClipboardList size={16} />, label: '진단 설계' },
-    { to: 'survey', icon: <ScrollText size={16} />, label: '직원 설문' },
-    { to: 'interviews', icon: <MessagesSquare size={16} />, label: 'AI 인터뷰' },
-    { to: 'documents', icon: <FolderLock size={16} />, label: '제도 문서' },
-    { to: 'analysis', icon: <BarChart3 size={16} />, label: '분석' },
-    { to: 'report', icon: <FileText size={16} />, label: '리포트' },
-  ];
 
   return (
     <Ctx.Provider value={{ diag, refresh: () => qc.invalidateQueries({ queryKey: ['diag', id] }), isHcg: Boolean(profile?.is_hcg), viewer }}>
       {!opened && <Gate code={diag.code} org={diag.orgs?.name ?? ''} onDone={() => setOpened(true)} />}
-      <div className={cx('min-h-screen bg-slate-950 text-slate-100 flex flex-col', opened && 'vault-open')}>
+      <div className={cx('h-screen bg-slate-950 text-slate-100 flex flex-col', opened && 'vault-open')}>
         {/* 상단 보안 바 */}
         <header className="h-14 shrink-0 border-b border-white/10 flex items-center gap-4 px-4 sm:px-5">
           <Mark dark size={26} />
-          <div className="min-w-0 flex-1">
+          <NavLink to="" end className="min-w-0 flex-1 group">
             <div className="flex items-center gap-2 text-[11px] text-emerald-300/90 tracking-wide">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot" />보안 진단 공간 <span className="mono text-slate-400">· SESSION {diag.code}</span>
             </div>
-            <div className="text-sm font-semibold truncate">{diag.orgs?.name} <span className="text-slate-400 font-normal">/ {diag.title}</span></div>
-          </div>
-          <span className="hidden md:inline-flex text-xs rounded-full border border-white/15 px-2.5 py-1 text-slate-300">{STATUS_LABEL[diag.status]}</span>
+            <div className="text-sm font-semibold truncate group-hover:text-white">{diag.orgs?.name} <span className="text-slate-400 font-normal">/ {diag.title}</span></div>
+          </NavLink>
+          <span className={cx('hidden md:inline-flex text-xs rounded-full px-2.5 py-1', profile?.is_hcg ? 'bg-amber-400/15 text-amber-200' : 'bg-white/10 text-slate-300')}>{profile?.is_hcg ? 'HCG 컨설턴트' : '고객사'}</span>
           <button onClick={() => { setLocked(true); void logAccess(diag.id, 'lock'); }} className="hidden sm:inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-white" title="화면 잠그기"><Lock size={14} />잠금</button>
           <button onClick={exit} className="inline-flex items-center gap-1.5 text-xs rounded-lg bg-white/10 hover:bg-white/15 px-3 py-1.5"><LogOut size={14} />공간 나가기</button>
         </header>
 
-        <div className="flex-1 flex min-h-0">
-          {/* 왼쪽 메뉴 */}
-          <nav className="w-14 lg:w-52 shrink-0 border-r border-white/10 py-4 px-2 flex flex-col gap-1">
-            {nav_items.map((n) => (
-              <NavLink key={n.label} to={n.to} end={n.end}
-                className={({ isActive }) => cx('flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm justify-center lg:justify-start',
-                  isActive ? 'bg-white/10 text-white font-semibold' : 'text-slate-400 hover:text-white hover:bg-white/5')}>
-                {n.icon}<span className="hidden lg:inline">{n.label}</span>
-              </NavLink>
-            ))}
-            <div className="mt-auto hidden lg:block text-[11px] leading-relaxed text-slate-500 px-2.5 pt-4 border-t border-white/10">
-              <div className="flex items-center gap-1.5 text-slate-400 mb-1"><ShieldCheck size={13} />이 공간의 원칙</div>
-              개별 설문 응답과 인터뷰 원문은 HCG만 봅니다. 회사는 집계와 요약만 봅니다. 모든 입장은 기록됩니다.
-            </div>
-          </nav>
+        <JourneyRail diag={diag} />
 
-          {/* 본문 — 밝은 작업면 (격리된 칸 느낌의 프레임) */}
-          <main className="flex-1 min-w-0 p-2 sm:p-3">
-            <div className="h-full rounded-2xl bg-slate-50 text-slate-900 ring-1 ring-white/10 overflow-y-auto">
-              <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6"><Outlet /></div>
-            </div>
-          </main>
-        </div>
+        {/* 본문 — 밝은 작업면 */}
+        <main className="flex-1 min-h-0 p-2 sm:p-2.5">
+          <div className="h-full rounded-2xl room-surface text-slate-900 ring-1 ring-white/10 overflow-y-auto">
+            <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-5"><PayGate diag={diag} isHcg={Boolean(profile?.is_hcg)}><Outlet /></PayGate></div>
+          </div>
+        </main>
 
-        <footer className="h-8 shrink-0 text-[11px] text-slate-500 flex items-center justify-between px-5 border-t border-white/10">
+        <footer className="h-7 shrink-0 text-[11px] text-slate-500 flex items-center justify-between px-5">
           <span className="mono">{viewer} · {fmtDate(new Date().toISOString())}</span>
           <span className="hidden sm:inline">전송 구간 암호화 · 접근 기록 중 · 10분간 활동이 없으면 화면이 잠깁니다</span>
         </footer>
@@ -199,6 +177,69 @@ export function RoomTitle({ title, sub, right }: { title: ReactNode; sub?: React
         {sub && <p className="text-sm text-slate-500 mt-1">{sub}</p>}
       </div>
       {right && <div className="flex gap-2 flex-wrap">{right}</div>}
+    </div>
+  );
+}
+
+/** 결제 전에는 결제·보고서(샘플) 외 단계로 들어갈 수 없다 */
+function PayGate({ diag, isHcg, children }: { diag: Diagnosis; isHcg: boolean; children: ReactNode }) {
+  const loc = useLocation();
+  const seg = loc.pathname.split('/')[3] ?? '';
+  if (diag.pay_status !== 'paid' && !isHcg && !['pay', 'report'].includes(seg)) return <Navigate to={`/room/${diag.id}/pay`} replace />;
+  return <>{children}</>;
+}
+
+const LockIcon = () => <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>;
+
+/** 진단 여정 레일 — 단계 · 진행률 · 기간. 결제 전에는 보고서(샘플)만 열려 있다 */
+function JourneyRail({ diag }: { diag: Diagnosis }) {
+  const j = useJourney(diag);
+  const loc = useLocation();
+  const seg = loc.pathname.split('/')[3] ?? '';
+  const rep = reportDate(diag);
+  return (
+    <div className="shrink-0 px-4 sm:px-5 pt-3 pb-3.5 border-b border-white/10">
+      <div className="flex items-end justify-between mb-2.5 gap-3">
+        <div className="text-[11px] text-slate-400 truncate">
+          <NavLink to="" end className={({ isActive }) => cx('mr-2 rounded-md px-2 py-0.5', isActive ? 'bg-white text-slate-900 font-semibold' : 'bg-white/10 text-slate-200 hover:bg-white/15')}>진단실 홈</NavLink>
+          진단 여정 {j.paid
+            ? <><span className="text-slate-200 font-semibold ml-1">{j.week}주차 / {TOTAL_WEEKS}주</span>{rep && <span className="ml-2 mono text-slate-500">{md(new Date(diag.paid_at!))} – {md(rep)}</span>}</>
+            : <><span className="text-slate-200 font-semibold ml-1">결제 후 {TOTAL_WEEKS}주</span><span className="ml-2 text-slate-500 hidden sm:inline">결제하면 단계가 차례로 열립니다</span></>}
+        </div>
+        <div className="text-[11px] text-slate-400 shrink-0">
+          {j.paid ? rep && <>보고회 <span className="text-white font-semibold">{md(rep)} {dday(rep)}</span></>
+            : <span className="inline-flex items-center gap-1.5 text-amber-300"><span className="w-1.5 h-1.5 rounded-full bg-amber-400" />{diag.pay_status === 'requested' ? '입금 확인 대기' : '결제 대기'}</span>}
+        </div>
+      </div>
+      <div className="grid grid-cols-7 gap-2">
+        {j.views.map((v, i) => {
+          const def = STAGES[i];
+          const range = stageRange(diag, def);
+          const active = seg === v.to;
+          const lock = v.state === 'lock';
+          const sample = v.state === 'sample' && !active;
+          const dot = v.state === 'done' ? <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+            : v.state === 'now' ? <span className="w-1.5 h-1.5 rounded-full bg-violet-400 live-dot" />
+            : lock ? <span className="text-slate-600"><LockIcon /></span>
+            : v.state === 'sample' ? <span className="text-[9px] font-bold text-fuchsia-300 ring-1 ring-fuchsia-400/50 rounded px-1">SAMPLE</span>
+            : <span className="w-1.5 h-1.5 rounded-full bg-slate-600" />;
+          const body = (
+            <>
+              {sample && <span className="sample-tip">눌러서 미리보기 👆</span>}
+              <div className="flex items-center justify-between gap-1">
+                <div className={cx('flex items-center gap-1.5 text-[12px] font-semibold truncate', v.state === 'next' || lock ? 'text-slate-400' : 'text-white')}><span className="mono text-[10px] text-slate-500">{i}</span>{v.label}</div>{dot}
+              </div>
+              <div className="mt-1.5 h-1 rounded-full bg-white/10"><div className={cx('h-full rounded-full', v.state === 'done' ? 'bg-emerald-400' : 'bg-gradient-to-r from-indigo-400 to-fuchsia-400')} style={{ width: `${v.progress}%` }} /></div>
+              <div className="mt-1 flex justify-between gap-1 text-[10.5px] text-slate-400"><span className="truncate">{v.sub}</span>{range && <span className="mono hidden xl:inline">{md(range[0])}{range[0].getTime() !== range[1].getTime() && v.key !== 'design' ? `–${md(range[1])}` : ''}</span>}</div>
+            </>
+          );
+          const cls = cx('relative block rounded-xl px-3 py-2 transition', lock && 'opacity-45 cursor-not-allowed',
+            sample ? 'sample-cta' : active ? 'ring-1 ring-violet-400/70 bg-white/10' : 'ring-1 ring-white/5 bg-white/[.04] hover:bg-white/[.08]');
+          return lock
+            ? <div key={v.key} className={cls} title="결제 후 열립니다">{body}</div>
+            : <NavLink key={v.key} to={v.to} className={cls} style={sample ? { background: 'linear-gradient(135deg,rgba(139,92,246,.28),rgba(217,70,239,.22))' } : undefined}>{body}</NavLink>;
+        })}
+      </div>
     </div>
   );
 }

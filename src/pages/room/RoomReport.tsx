@@ -8,12 +8,18 @@ import { useRoom, RoomTitle, Watermark, logAccess } from '../../components/secur
 import { Button, Card, CardHead, Empty, ErrorBox, Pill, Spinner, useToast } from '../../components/ui';
 import { MaturityBar, posTone } from '../../components/charts';
 import { useAnalysis } from './RoomAnalysis';
+import SampleReport from './SampleReport';
 
 const SRC: Record<string, string> = { survey: '설문', interview: '인터뷰', document: '제도 문서', data: 'HR 데이터' };
 const CERT_TONE: Record<string, 'emerald' | 'indigo' | 'slate'> = { 확실: 'emerald', '가능성 높음': 'indigo', '통상 그러함': 'slate' };
 const TRACK: Record<string, string> = { exec: '임원', leader: '조직장', staff: '구성원' };
 
 export default function RoomReport() {
+  const { diag } = useRoom();
+  return diag.pay_status === 'paid' ? <RealReport /> : <SampleReport />;
+}
+
+function RealReport() {
   const { diag, isHcg, refresh, viewer } = useRoom();
   const qc = useQueryClient();
   const toast = useToast();
@@ -29,7 +35,7 @@ export default function RoomReport() {
 
   const generate = async () => {
     setBusy('gen'); setErr(null);
-    try { await fn('ai-report', { diagnosis_id: diag.id }); await qc.invalidateQueries({ queryKey: ['report', diag.id] }); refresh(); toast('리포트 초안을 만들었습니다'); }
+    try { await fn('ai-report', { diagnosis_id: diag.id }); await qc.invalidateQueries({ queryKey: ['report', diag.id] }); refresh(); toast('보고서 초안을 만들었습니다'); }
     catch (e) { setErr(e); } finally { setBusy(null); }
   };
   const publish = async () => {
@@ -40,26 +46,27 @@ export default function RoomReport() {
       if (r1.error) throw r1.error;
       await supabase.from('diagnoses').update({ status: 'published', survey_open: false }).eq('id', diag.id);
       await logAccess(diag.id, 'publish');
-      await qc.invalidateQueries({ queryKey: ['report', diag.id] }); refresh(); toast('리포트를 발행했습니다');
+      await qc.invalidateQueries({ queryKey: ['report', diag.id] }); refresh(); toast('보고서를 발행했습니다');
     } catch (e) { setErr(e); } finally { setBusy(null); }
   };
 
   if (rep.isLoading) return <Spinner />;
   const r = rep.data;
-  const s = r?.sections;
+  // HCG가 '보류'한 이슈는 보고서에서 뺀다
+  const s = r?.sections ? { ...r.sections, key_issues: r.sections.key_issues?.filter((x) => x.review !== 'hold'), issues: r.sections.issues?.filter((x) => x.review !== 'hold') } : undefined;
 
   if (!r) {
     return (
       <>
-        <RoomTitle title="리포트" />
+        <RoomTitle title="진단 보고서" />
         <ErrorBox error={err} />
         <Card>
           {diag.status === 'review' && !isHcg ? (
             <Empty icon={<ShieldCheck size={18} />} title="HCG 컨설턴트가 검수하고 있습니다">초안이 만들어졌습니다. 검수가 끝나 발행되면 이곳에서 볼 수 있습니다.</Empty>
           ) : (
-            <Empty icon={<FileText size={18} />} title="아직 리포트가 없습니다"
-              action={<Button onClick={generate} loading={busy === 'gen'} disabled={!an.data}><Sparkles size={14} />리포트 초안 만들기</Button>}>
-              {an.data ? '설문 분석 · 인터뷰 요약 · 제도 문서 점검을 종합해 이슈와 개선 방향을 정리합니다 (1~2분).' : '먼저 [분석]에서 설문 분석을 실행해 주세요.'}
+            <Empty icon={<FileText size={18} />} title="아직 보고서가 없습니다"
+              action={<Button onClick={generate} loading={busy === 'gen'} disabled={!an.data}><Sparkles size={14} />보고서 초안 만들기</Button>}>
+              {an.data ? '설문 분석 · 인터뷰 요약 · 제도 문서 점검을 종합해 이슈와 개선 방향을 정리합니다 (1~2분).' : '먼저 [분석·검수]에서 교차 분석을 실행해 주세요.'}
             </Empty>
           )}
         </Card>
@@ -77,7 +84,7 @@ export default function RoomReport() {
     <div className="relative">
       <Watermark text={`${diag.orgs?.name ?? ''} · ${viewer} · CONFIDENTIAL`} />
       <div className="relative z-10">
-        <RoomTitle title="진단 리포트" sub={`${r.status === 'published' ? `발행 ${fmtTime(r.published_at)}` : `초안 ${fmtTime(r.generated_at)} · 고객사에는 아직 보이지 않습니다`}`}
+        <RoomTitle title="진단 보고서" sub={`${r.status === 'published' ? `발행 ${fmtTime(r.published_at)}` : `초안 ${fmtTime(r.generated_at)} · 고객사에는 아직 보이지 않습니다`}`}
           right={<div className="no-print flex gap-2">
             {isHcg && <Button variant="secondary" onClick={generate} loading={busy === 'gen'}><RotateCw size={14} />다시 생성</Button>}
             {isHcg && r.status === 'draft' && <Button onClick={publish} loading={busy === 'pub'}><BadgeCheck size={14} />검수 완료 · 발행</Button>}
@@ -247,6 +254,7 @@ function IssueCard({ n, issue, domName }: { n: number; issue: ReportIssue; domNa
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap"><span className="font-semibold">{issue.title}</span><Pill>{domName(issue.domain_id)}</Pill><Pill tone={CERT_TONE[issue.certainty] ?? 'slate'}>근거 {issue.certainty}</Pill></div>
           <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">{issue.finding}</p>
+          {issue.hcg_note && <p className="text-sm mt-2 rounded-lg bg-slate-900 text-white px-3 py-2"><b className="text-violet-300 text-xs mr-1.5">HCG 의견</b>{issue.hcg_note}</p>}
           {!!issue.evidence?.length && (
             <ul className="mt-2 grid md:grid-cols-2 gap-1.5">
               {issue.evidence.map((e, i) => <li key={i} className="text-xs rounded-lg bg-slate-50 px-2.5 py-1.5"><b className="text-slate-500 mr-1">{SRC[e.source] ?? e.source}</b>{e.text}</li>)}

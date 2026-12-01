@@ -37,3 +37,15 @@ body { font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSy
 .map-pulse { transform-box: fill-box; transform-origin: center; animation: map-pulse 1.6s ease-out infinite; }
 .map-flow { stroke-dasharray: 8 4; animation: map-flow 1s linear infinite; }
 .map-node rect:last-of-type { transition: filter .15s; } .map-node:hover rect { filter: drop-shadow(0 4px 8px rgba(225, 29, 72, .25)); } .map-node:focus { outline: none; } .map-node:focus-visible rect { stroke: #6366F1; stroke-width: 2; }
+
+/* ---------- 진단 여정 ---------- */
+.room-surface { background: radial-gradient(1200px 500px at 100% -10%, rgba(196,181,253,.22), transparent 60%), radial-gradient(900px 500px at -10% 110%, rgba(147,197,253,.2), transparent 60%), #F7F8FB; }
+.glass { background: rgba(255,255,255,.8); backdrop-filter: blur(8px); }
+.sample-cta { box-shadow: 0 0 0 1px rgba(232,121,249,.7), 0 0 18px -2px rgba(217,70,239,.55); animation: cta-glow 1.8s ease-in-out infinite; }
+.sample-cta::after { content: ""; position: absolute; inset: -1px; border-radius: .75rem; border: 1.5px solid rgba(240,171,252,.9); animation: cta-ring 1.8s ease-out infinite; pointer-events: none; }
+.sample-cta:hover { transform: translateY(-1px); }
+@keyframes cta-glow { 0%,100% { box-shadow: 0 0 0 1px rgba(232,121,249,.7), 0 0 14px -4px rgba(217,70,239,.5); } 50% { box-shadow: 0 0 0 1px rgba(240,171,252,1), 0 0 26px 0 rgba(217,70,239,.75); } }
+@keyframes cta-ring { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.12, 1.35); } }
+.sample-tip { position: absolute; right: 10px; bottom: -12px; z-index: 5; font-size: 10.5px; font-weight: 700; color: #fff; background: linear-gradient(90deg, #7c3aed, #c026d3); border-radius: 999px; padding: 2px 8px; white-space: nowrap; box-shadow: 0 6px 14px -6px rgba(192,38,211,.8); animation: tip-bob 1.8s ease-in-out infinite; }
+@keyframes tip-bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+.sample-wm span { position: absolute; transform: rotate(-22deg); font-size: 15px; font-weight: 700; color: rgba(124,58,237,.07); white-space: nowrap; user-select: none; }

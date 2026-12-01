@@ -7,14 +7,23 @@ export interface Segments { unit: { name: string; headcount?: number }[]; level:
 export interface Diagnosis {
   id: string; org_id: string; code: string; kind: 'health' | 'module'; modules: string[]; title: string; status: DiagStatus;
   settings: { segments?: Segments; intro?: string }; survey_token: string; survey_open: boolean; due_date: string | null; created_at: string;
+  pay_status: PayStatus; pay_method: 'invoice' | 'card' | null; price_krw: number | null; quote: Quote | null; pay_requested_at: string | null; paid_at: string | null;
   orgs?: Org;
 }
+export type PayStatus = 'unpaid' | 'requested' | 'paid';
+export interface Quote { employees: number; tier: string; lines: { label: string; amount: number }[]; total: number | null; debrief?: boolean; custom: boolean }
+export type DocReqStatus = 'requested' | 'uploaded' | 'done' | 'revise' | 'na';
+export interface DocRequest { id: string; diagnosis_id: string; template_id: string | null; category: '규정' | '데이터' | '조직' | '기타'; title: string; note: string | null; status: DocReqStatus; hcg_note: string | null; due_date: string | null; sort: number; updated_at: string }
+export interface RoomMessage { id: number; diagnosis_id: string; user_id: string | null; kind: 'msg' | 'request' | 'system'; body: string; ref: { type: string; id: string; title: string } | null; resolved: boolean; created_at: string }
+export type RecordStatus = 'planned' | 'sent' | 'uploaded' | 'summarizing' | 'review' | 'done' | 'failed';
+export interface RecordSummary { one_line: string; key_points: { domain: string; point: string; quote?: string; tone?: string }[]; themes: string[]; masked?: { from: string; to: string }[]; missed?: string[] }
+export interface InterviewRecord { id: string; diagnosis_id: string; code: string; track: Track; mode: 'visit' | 'written'; label: string | null; scheduled_at: string | null; status: RecordStatus; chars: number | null; summary: RecordSummary | null; error: string | null; created_at: string }
 export interface Domain { id: string; layer: string; module: string; name: string; key_question: string | null; sort: number }
 export interface Item { id: string; domain_id: string; sub: string | null; text: string; kind: 'likert' | 'choice' | 'multi' | 'text'; options: string[] | null; max_pick: number | null; reverse: boolean; is_short: boolean; source: string | null; diagnosis_id: string | null; sort: number }
 export interface Module { id: string; name: string; summary: string | null; ready: boolean; sort: number }
 export interface Invite { id: string; diagnosis_id: string; track: Track; label: string; token: string; status: 'invited' | 'started' | 'done'; summary: InterviewSummary | null; created_at: string; finished_at: string | null }
 export interface InterviewSummary { key_points: { domain: string; point: string; quote?: string; tone?: string }[]; themes: string[]; one_line: string }
-export interface Doc { id: string; diagnosis_id: string; name: string; path: string; mime: string | null; status: 'uploaded' | 'extracting' | 'done' | 'failed'; extracted: DocExtract | null; error: string | null; created_at: string }
+export interface Doc { id: string; diagnosis_id: string; request_id: string | null; name: string; path: string; mime: string | null; status: 'uploaded' | 'extracting' | 'done' | 'failed'; extracted: DocExtract | null; error: string | null; created_at: string }
 export interface DocExtract { doc_type?: string; summary?: string; structure?: { item: string; value: string }[]; maturity?: { area: string; element: string; level: number; evidence: string }[]; checkpoints?: { id: string; status: 'ok' | 'gap'; note: string }[]; risks?: string[] }
 export interface MaturityArea { id: string; name: string; elements: string[]; levels: Record<string, string>; sort: number }
 export interface MaturityScore { diagnosis_id: string; area_id: string; element: string; level: number; evidence: string | null; source: string | null }
@@ -36,7 +45,7 @@ export interface Analysis {
   texts: { id: string; text: string; count: number }[];
 }
 
-export interface ReportIssue { title: string; domain_id: string; finding: string; evidence?: { source: string; text: string }[]; certainty: string; severity: number; impact: number; library_id?: string | null }
+export interface ReportIssue { title: string; domain_id: string; finding: string; evidence?: { source: string; text: string }[]; certainty: string; severity: number; impact: number; library_id?: string | null; review?: 'confirmed' | 'hold'; hcg_note?: string }
 export interface ReportSections {
   headline?: string;
   summary?: { title: string; body: string }[];

@@ -29,7 +29,7 @@ export default function Sessions() {
                   <div className="font-semibold mt-0.5 truncate">{d.orgs?.name} · {d.title}</div>
                   <div className="text-xs text-slate-500 mt-1">{d.kind === 'health' ? 'HR 헬스체크' : `모듈 딥진단 (${d.modules.join(', ')})`} · {fmtDate(d.created_at)}</div>
                 </div>
-                <Pill tone={d.status === 'published' ? 'emerald' : d.status === 'review' ? 'violet' : 'slate'}>{STATUS_LABEL[d.status]}</Pill>
+                {d.pay_status !== 'paid' ? <Pill tone="amber">{d.pay_status === 'requested' ? '입금 확인 대기' : '결제 전'}</Pill> : <Pill tone={d.status === 'published' ? 'emerald' : d.status === 'review' ? 'violet' : 'slate'}>{STATUS_LABEL[d.status]}</Pill>}
               </div>
               <button onClick={() => nav(`/room/${d.id}`)} className="mt-4 w-full inline-flex items-center justify-center gap-2 rounded-lg bg-slate-900 text-white text-sm font-semibold py-2.5 hover:bg-slate-800">
                 <Lock size={14} />보안 공간 입장

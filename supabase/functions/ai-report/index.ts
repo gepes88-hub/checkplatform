@@ -23,6 +23,7 @@ serve(async (req) => {
   const { data: priv } = await admin.from('analyses_private').select('texts').eq('diagnosis_id', diagnosis_id).maybeSingle();
   const texts = (priv?.texts ?? []) as { id: string; text: string; answers: string[] }[];
   const { data: invites } = await admin.from('interview_invites').select('track, label, summary').eq('diagnosis_id', diagnosis_id).eq('status', 'done');
+  const { data: recs } = await admin.from('interview_records').select('code, track, mode, summary').eq('diagnosis_id', diagnosis_id).eq('status', 'done');
   const { data: docs } = await admin.from('documents').select('name, extracted').eq('diagnosis_id', diagnosis_id).eq('status', 'done');
   const { data: mat } = await admin.from('maturity_scores').select('area_id, element, level, evidence').eq('diagnosis_id', diagnosis_id);
   const mods = ['core', ...((d?.modules as string[]) ?? [])];
@@ -51,7 +52,9 @@ serve(async (req) => {
     `# 인구통계별 (5명 미만 숨김)\n${heatText || '(구분 정보 없음)'}`,
     `# 선택형\n` + a.choices.map((c: { text: string; n: number; ranks: { label: string; pct: number }[] }) => `- ${c.text} (n=${c.n}): ` + c.ranks.slice(0, 6).map((r) => `${r.label} ${r.pct}%`).join(', ')).join('\n'),
     `# 주관식 원문 (익명, 일부)\n` + texts.map((t) => `## ${t.id} ${t.text}\n` + t.answers.slice(0, 120).map((s) => `- ${s.slice(0, 200)}`).join('\n')).join('\n'),
-    `# 인터뷰 요약 (${(invites ?? []).length}건)\n` + (invites ?? []).map((i) => `## ${i.track} ${i.label}\n${JSON.stringify(i.summary)}`).join('\n'),
+    `# 인터뷰 요약 (HCG 검수 완료 방문·서면 ${(recs ?? []).length}건 + AI 채팅 ${(invites ?? []).length}건)\n` +
+      (recs ?? []).map((i) => `## ${i.track} ${i.code} (${i.mode === 'visit' ? '방문' : '서면'})\n${JSON.stringify(i.summary)}`).join('\n') + '\n' +
+      (invites ?? []).map((i) => `## ${i.track} ${i.label} (AI 채팅)\n${JSON.stringify(i.summary)}`).join('\n'),
     `# 제도 문서 점검 (${(docs ?? []).length}건)\n` + (docs ?? []).map((x) => {
       // deno-lint-ignore no-explicit-any
       const e = x.extracted as any;
