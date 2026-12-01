@@ -45,6 +45,10 @@ export function SecureRoom() {
   const [opened, setOpened] = useState(false);
   const [locked, setLocked] = useState(false);
   const lastActive = useRef(Date.now());
+  const scroller = useRef<HTMLDivElement>(null);
+  const loc = useLocation();
+  // 단계를 옮기면 작업면을 맨 위부터 보여준다
+  useEffect(() => { scroller.current?.scrollTo({ top: 0 }); }, [loc.pathname]);
 
   // 입장 기록
   useEffect(() => {
@@ -96,7 +100,7 @@ export function SecureRoom() {
 
         {/* 본문 — 밝은 작업면 */}
         <main className="flex-1 min-h-0 p-2 sm:p-2.5">
-          <div className="h-full rounded-2xl room-surface text-slate-900 ring-1 ring-white/10 overflow-y-auto">
+          <div ref={scroller} className="h-full rounded-2xl room-surface text-slate-900 ring-1 ring-white/10 overflow-y-auto">
             <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-5"><PayGate diag={diag} isHcg={Boolean(profile?.is_hcg)}><Outlet /></PayGate></div>
           </div>
         </main>
