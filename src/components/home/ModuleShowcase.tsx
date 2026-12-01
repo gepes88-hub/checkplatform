@@ -81,7 +81,6 @@ export function ModuleShowcase() {
         {view === 'map' ? <ModuleMap key={`map-${mapSrc}`} src={mapSrc} onSrc={setMapSrc} /> : <Slide key={cur} m={m} />}
         <div className="relative px-4 pb-2.5 flex justify-between text-[10.5px] text-slate-500">
           <span>수치는 업종·규모 평균 예시 · 진단 후 이 회사 데이터로 다시 그려집니다</span>
-          {view === 'module' && <span className="hidden xl:inline truncate ml-3">근거 · {m.src}</span>}
         </div>
       </div>
     </div>

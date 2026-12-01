@@ -51,7 +51,8 @@ function RealReport() {
   };
 
   if (rep.isLoading) return <Spinner />;
-  const r = rep.data;
+  // 고객(또는 고객 화면 미리보기)은 발행된 보고서만 본다
+  const r = rep.data && (isHcg || rep.data.status === 'published') ? rep.data : null;
   // HCG가 '보류'한 이슈는 보고서에서 뺀다
   const s = r?.sections ? { ...r.sections, key_issues: r.sections.key_issues?.filter((x) => x.review !== 'hold'), issues: r.sections.issues?.filter((x) => x.review !== 'hold') } : undefined;
 

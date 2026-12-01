@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Navigate, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Lock, LogOut, Check } from 'lucide-react';
+import { Lock, LogOut, Check, Eye, LayoutDashboard } from 'lucide-react';
+import { useMessages } from './Thread';
 import { supabase, q } from '../../lib/supabase';
 import { cx, fmtDate } from '../../lib/format';
 import type { Diagnosis } from '../../lib/types';
@@ -45,6 +46,7 @@ export function SecureRoom() {
   const [opened, setOpened] = useState(false);
   const [locked, setLocked] = useState(false);
   const lastActive = useRef(Date.now());
+  const [preview, setPreview] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const loc = useLocation();
   // 단계를 옮기면 작업면을 맨 위부터 보여준다
@@ -77,31 +79,49 @@ export function SecureRoom() {
 
   const diag = d.data;
   const viewer = profile?.email ?? '';
+  const realHcg = Boolean(profile?.is_hcg);
+  // HCG가 '고객 화면 보기'를 켜면 화면 전체가 고객 권한 기준으로 그려진다 (데이터 권한은 그대로, 보이는 것만 고객과 같게)
+  const isHcg = realHcg && !preview;
 
   return (
-    <Ctx.Provider value={{ diag, refresh: () => qc.invalidateQueries({ queryKey: ['diag', id] }), isHcg: Boolean(profile?.is_hcg), viewer }}>
+    <Ctx.Provider value={{ diag, refresh: () => qc.invalidateQueries({ queryKey: ['diag', id] }), isHcg, viewer }}>
       {!opened && <Gate code={diag.code} org={diag.orgs?.name ?? ''} onDone={() => setOpened(true)} />}
       <div className={cx('h-screen bg-slate-950 text-slate-100 flex flex-col', opened && 'vault-open')}>
         {/* 상단 보안 바 */}
-        <header className="h-14 shrink-0 border-b border-white/10 flex items-center gap-4 px-4 sm:px-5">
+        <header className="h-16 shrink-0 border-b border-white/10 flex items-center gap-3 sm:gap-4 px-4 sm:px-5">
           <Mark dark size={26} />
-          <NavLink to="" end className="min-w-0 flex-1 group">
+          <div className="min-w-0 max-w-[34rem]">
             <div className="flex items-center gap-2 text-[11px] text-emerald-300/90 tracking-wide">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot" />보안 진단 공간 <span className="mono text-slate-400">· SESSION {diag.code}</span>
             </div>
-            <div className="text-sm font-semibold truncate group-hover:text-white">{diag.orgs?.name} <span className="text-slate-400 font-normal">/ {diag.title}</span></div>
-          </NavLink>
-          <span className={cx('hidden md:inline-flex text-xs rounded-full px-2.5 py-1', profile?.is_hcg ? 'bg-amber-400/15 text-amber-200' : 'bg-white/10 text-slate-300')}>{profile?.is_hcg ? 'HCG 컨설턴트' : '고객사'}</span>
+            <div className="text-sm font-semibold truncate">{diag.orgs?.name} <span className="text-slate-400 font-normal">/ {diag.title}</span></div>
+          </div>
+          <HomeButton diag={diag} isHcg={isHcg} />
+          <div className="flex-1" />
+          {realHcg ? (
+            <div className="hidden md:flex items-center rounded-xl bg-white/5 ring-1 ring-white/10 p-0.5 text-[11.5px]" role="group" aria-label="보기 전환">
+              <button onClick={() => setPreview(false)} className={cx('px-2.5 py-1 rounded-lg', !preview ? 'bg-amber-400/90 text-slate-900 font-semibold' : 'text-slate-400 hover:text-white')}>HCG 화면</button>
+              <button onClick={() => setPreview(true)} className={cx('px-2.5 py-1 rounded-lg inline-flex items-center gap-1', preview ? 'bg-white text-slate-900 font-semibold' : 'text-slate-400 hover:text-white')}><Eye size={12} />고객 화면 보기</button>
+            </div>
+          ) : (
+            <span className="hidden md:inline-flex text-xs rounded-full px-2.5 py-1 bg-white/10 text-slate-300">고객사</span>
+          )}
           <button onClick={() => { setLocked(true); void logAccess(diag.id, 'lock'); }} className="hidden sm:inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-white" title="화면 잠그기"><Lock size={14} />잠금</button>
           <button onClick={exit} className="inline-flex items-center gap-1.5 text-xs rounded-lg bg-white/10 hover:bg-white/15 px-3 py-1.5"><LogOut size={14} />공간 나가기</button>
         </header>
+        {preview && (
+          <div className="shrink-0 flex items-center justify-center gap-3 px-4 py-1.5 text-[12px] text-slate-900" style={{ background: 'linear-gradient(90deg,#fde68a,#fbcfe8,#c4b5fd)' }}>
+            <Eye size={14} /><b>고객 미리보기 중</b><span className="hidden sm:inline text-slate-700">고객사 담당자에게 보이는 화면입니다. HCG 전용 기능과 검수 전 내용은 숨겨집니다.</span>
+            <button onClick={() => setPreview(false)} className="ml-1 rounded-md bg-slate-900 text-white px-2 py-0.5 text-[11px] font-semibold">미리보기 끝내기</button>
+          </div>
+        )}
 
         <JourneyRail diag={diag} />
 
         {/* 본문 — 밝은 작업면 */}
         <main className="flex-1 min-h-0 p-2 sm:p-2.5">
           <div ref={scroller} className="h-full rounded-2xl room-surface text-slate-900 ring-1 ring-white/10 overflow-y-auto">
-            <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-5"><PayGate diag={diag} isHcg={Boolean(profile?.is_hcg)}><Outlet /></PayGate></div>
+            <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-5"><PayGate diag={diag} isHcg={isHcg}><Outlet /></PayGate></div>
           </div>
         </main>
 
@@ -205,7 +225,6 @@ function JourneyRail({ diag }: { diag: Diagnosis }) {
     <div className="shrink-0 px-4 sm:px-5 pt-3 pb-3.5 border-b border-white/10">
       <div className="flex items-end justify-between mb-2.5 gap-3">
         <div className="text-[11px] text-slate-400 truncate">
-          <NavLink to="" end className={({ isActive }) => cx('mr-2 rounded-md px-2 py-0.5', isActive ? 'bg-white text-slate-900 font-semibold' : 'bg-white/10 text-slate-200 hover:bg-white/15')}>진단실 홈</NavLink>
           진단 여정 {j.paid
             ? <><span className="text-slate-200 font-semibold ml-1">{j.week}주차 / {TOTAL_WEEKS}주</span>{rep && <span className="ml-2 mono text-slate-500">{md(new Date(diag.paid_at!))} – {md(rep)}</span>}</>
             : <><span className="text-slate-200 font-semibold ml-1">결제 후 {TOTAL_WEEKS}주</span><span className="ml-2 text-slate-500 hidden sm:inline">결제하면 단계가 차례로 열립니다</span></>}
@@ -245,5 +264,32 @@ function JourneyRail({ diag }: { diag: Diagnosis }) {
         })}
       </div>
     </div>
+  );
+}
+
+/** 진단실 홈 — 단계와 상관없이 할 일·근거 현황·대화를 모아 보는 대시보드로 가는 버튼 */
+function HomeButton({ diag, isHcg }: { diag: Diagnosis; isHcg: boolean }) {
+  const loc = useLocation();
+  const msgs = useMessages(diag.id);
+  const open = (msgs.data ?? []).filter((m) => m.kind === 'request' && !m.resolved).length;
+  const active = (loc.pathname.split('/')[3] ?? '') === '';
+  const lockedOut = diag.pay_status !== 'paid' && !isHcg;
+  if (lockedOut) {
+    return (
+      <div className="hidden sm:flex items-center gap-2.5 rounded-xl px-3 py-1.5 ring-1 ring-white/10 text-slate-500 cursor-not-allowed" title="결제 후 열립니다">
+        <LayoutDashboard size={18} /><div className="leading-tight"><div className="text-[12.5px] font-semibold">진단실 홈</div><div className="text-[10.5px]">결제 후 열립니다</div></div>
+      </div>
+    );
+  }
+  return (
+    <NavLink to="" end className={cx('relative hidden sm:flex items-center gap-2.5 rounded-xl px-3 py-1.5 transition shrink-0',
+      active ? 'bg-white text-slate-900 shadow-[0_8px_24px_-8px_rgba(167,139,250,.8)]' : 'home-btn text-white hover:brightness-110')}>
+      <span className={cx('w-8 h-8 rounded-lg flex items-center justify-center', active ? 'grad-btn text-white' : 'bg-white/10')}><LayoutDashboard size={17} /></span>
+      <div className="leading-tight">
+        <div className="text-[12.5px] font-bold">진단실 홈</div>
+        <div className={cx('text-[10.5px]', active ? 'text-slate-500' : 'text-violet-200/80')}>할 일 · 근거 현황 · 대화</div>
+      </div>
+      {open > 0 && <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-slate-950">{open}</span>}
+    </NavLink>
   );
 }
