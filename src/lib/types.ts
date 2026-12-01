@@ -45,7 +45,7 @@ export interface Analysis {
   texts: { id: string; text: string; count: number }[];
 }
 
-export interface ReportIssue { title: string; domain_id: string; finding: string; evidence?: { source: string; text: string }[]; certainty: string; severity: number; impact: number; library_id?: string | null; review?: 'confirmed' | 'hold'; hcg_note?: string }
+export interface ReportIssue { title: string; domain_id: string; finding: string; evidence?: { source: string; text: string }[]; certainty: string; severity: number; impact: number; library_id?: string | null; review?: 'confirmed' | 'hold'; hcg_note?: string; reviewed_at?: string; reviewed_by?: string; origin?: 'ai' | 'hcg' }
 export interface ReportSections {
   headline?: string;
   summary?: { title: string; body: string }[];
