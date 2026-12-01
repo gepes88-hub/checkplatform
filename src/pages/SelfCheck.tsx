@@ -80,7 +80,7 @@ export default function SelfCheck() {
             </Card>
             <Card className="p-5 bg-slate-900 text-white border-slate-900">
               <div className="flex items-center gap-2 font-semibold"><Stethoscope size={18} />다음 단계</div>
-              <p className="text-sm text-slate-300 mt-2">직원 설문·AI 인터뷰·제도 문서 점검으로 2주 안에 확인합니다. 전반을 보려면 <b className="text-white">HR 헬스체크</b>, {weak[0].name}이 가장 걱정이면 <b className="text-white">{weak[0].name} 딥진단</b>을 권합니다.</p>
+              <p className="text-sm text-slate-300 mt-2">직원 설문·인터뷰·제도 문서 점검으로 2주 안에 확인합니다. 전반을 보려면 <b className="text-white">HR 헬스체크</b>, {weak[0].name}이 가장 걱정이면 <b className="text-white">{weak[0].name} 딥진단</b>을 권합니다.</p>
               <Link to="/login" className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-white text-slate-900 font-semibold text-sm px-4 py-2">진단 시작하기 <ArrowRight size={14} /></Link>
             </Card>
             <button className="text-sm text-slate-500" onClick={() => setShow(false)}>답변 수정</button>

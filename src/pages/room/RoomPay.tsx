@@ -89,7 +89,7 @@ export default function RoomPay() {
           <div className="rounded-2xl glass ring-1 ring-slate-200 p-4">
             <div className="text-[13px] font-bold">진단에 포함된 것</div>
             <ul className="mt-2.5 space-y-2 text-[12px]">
-              <Inc c="bg-sky-500" t="규정·자료 점검" d={`요청 자료 ${tpl.data ?? '-'}건 · AI 1차 점검 + 컨설턴트 검토`} />
+              <Inc c="bg-sky-500" t="규정·자료 점검" d={`요청 자료 ${tpl.data ?? '-'}건 · 컨설턴트 검토`} />
               <Inc c="bg-violet-500" t="직원 설문" d={`${items.data ?? '-'}문항 · 모바일 링크 · 익명`} />
               <Inc c="bg-fuchsia-500" t="인터뷰 최대 10명" d="임원·팀장·직원 · 방문 또는 서면" />
               <Inc c="bg-emerald-500" t="인사 데이터 분석" d="인력 명부·평가·연봉 등 자동 분석" />

@@ -34,7 +34,7 @@ export default function RoomAnalysis() {
     <div className="relative">
       <Watermark text={`${diag.orgs?.name ?? ''} · ${viewer} · CONFIDENTIAL`} />
       <div className="relative z-10">
-        <RoomTitle title="분석" sub={a ? `최근 분석 ${fmtTime(an.data!.computed_at)} · 숫자는 모두 응답 데이터에서 계산합니다 (AI가 만들지 않습니다)` : '설문 응답이 5건 이상이면 분석할 수 있습니다.'}
+        <RoomTitle title="분석" sub={a ? `최근 분석 ${fmtTime(an.data!.computed_at)} · 숫자는 모두 응답 데이터에서 계산합니다` : '설문 응답이 5건 이상이면 분석할 수 있습니다.'}
           right={<Button onClick={run} loading={busy}><Play size={14} />{a ? '다시 분석' : '분석 실행'}</Button>} />
         <ErrorBox error={err} />
         {an.isLoading ? <Spinner /> : !a ? <Card><Empty icon={<BarChart3 size={18} />} title="아직 분석 결과가 없습니다" /></Card> : (

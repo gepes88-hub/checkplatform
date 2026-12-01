@@ -11,7 +11,7 @@ import { Button, ErrorBox, Modal, Pill, inputCls, useToast } from '../../compone
 
 const ST: Record<RecordStatus, [string, string]> = {
   planned: ['예정', 'bg-slate-100 text-slate-500'], sent: ['회수 대기', 'bg-amber-50 text-amber-700'], uploaded: ['요약 대기', 'bg-indigo-50 text-indigo-700'],
-  summarizing: ['AI 요약 중', 'bg-indigo-50 text-indigo-700'], review: ['검수 대기', 'bg-violet-50 text-violet-700'], done: ['반영 완료', 'bg-emerald-50 text-emerald-700'], failed: ['요약 실패', 'bg-rose-50 text-rose-700'],
+  summarizing: ['요약 중', 'bg-indigo-50 text-indigo-700'], review: ['검수 대기', 'bg-violet-50 text-violet-700'], done: ['반영 완료', 'bg-emerald-50 text-emerald-700'], failed: ['요약 실패', 'bg-rose-50 text-rose-700'],
 };
 const TRACKS: [Track, string][] = [['exec', '임원'], ['leader', '팀장'], ['staff', '직원 (FGI)']];
 const TONE: Record<string, string> = { negative: 'text-rose-500', positive: 'text-emerald-600', mixed: 'text-amber-500' };
@@ -198,14 +198,14 @@ function RecordPanel({ r, onChange, toast }: { r: InterviewRecord; onChange: () 
             <div className="flex gap-2 mt-2">
               <input ref={fileRef} type="file" accept=".txt,.md,.docx" className="hidden" onChange={(e) => pickFile(e.target.files?.[0])} />
               <Button variant="secondary" size="sm" onClick={() => fileRef.current?.click()}><Upload size={12} />파일</Button>
-              <Button size="sm" className="flex-1" loading={busy === 'up'} disabled={!text.trim()} onClick={() => upload(text, 'text')}>올리고 AI 요약</Button>
+              <Button size="sm" className="flex-1" loading={busy === 'up'} disabled={!text.trim()} onClick={() => upload(text, 'text')}>{isHcg ? '올리고 AI 요약' : '올리기'}</Button>
             </div>
             {r.status === 'failed' && <div className="text-[11px] text-rose-600 mt-1.5">{r.error} <button onClick={summarize} className="underline ml-1">다시 요약</button></div>}
             {r.status === 'uploaded' && <button onClick={summarize} className="mt-2 text-[11.5px] text-indigo-600 inline-flex items-center gap-1"><Sparkles size={12} />AI 요약 실행</button>}
           </div>
         )}
         {!canUpload && ['planned', 'sent'].includes(r.status) && <div className="rounded-xl bg-slate-50 ring-1 ring-slate-200 p-3 text-slate-600">HCG 컨설턴트가 방문 인터뷰를 진행한 뒤 녹취록을 올립니다.</div>}
-        {(r.status === 'summarizing' || busy === 'sum') && <div className="rounded-xl bg-indigo-50 p-3 text-indigo-800 inline-flex items-center gap-2 w-full"><Loader2 size={14} className="animate-spin" />AI가 요약하고 있습니다 (30초~1분)</div>}
+        {(r.status === 'summarizing' || busy === 'sum') && <div className="rounded-xl bg-indigo-50 p-3 text-indigo-800 inline-flex items-center gap-2 w-full"><Loader2 size={14} className="animate-spin" />{isHcg ? 'AI가 요약하고 있습니다 (30초~1분)' : '기록을 정리하고 있습니다'}</div>}
         {!isHcg && r.status === 'review' && <div className="rounded-xl bg-slate-50 ring-1 ring-slate-200 p-3 text-slate-600"><b className="text-slate-800">HCG가 요약을 검수하고 있습니다.</b> 검수가 끝나면 익명 요약이 이곳에 보입니다.</div>}
 
         {s && (isHcg || r.status === 'done') && (

@@ -42,7 +42,7 @@ export default function Login() {
         <div>
           <div className="text-xs tracking-[0.2em] text-emerald-300 mb-3">HCG DIAGNOSTIC PLATFORM</div>
           <h1 className="text-3xl font-bold leading-snug">4주 걸리던 조직·인사 진단을<br />2주 만에, HCG 방법론 그대로.</h1>
-          <p className="text-slate-400 mt-4 leading-relaxed">직원 설문 · AI 인터뷰 · 제도 문서 점검을 한 공간에서.<br />결과는 이슈 · 근본 원인 · 개선 방향까지.</p>
+          <p className="text-slate-400 mt-4 leading-relaxed">직원 설문 · 인터뷰 · 제도 문서 점검을 한 공간에서.<br />결과는 이슈 · 근본 원인 · 개선 방향까지.</p>
         </div>
         <div className="flex items-center gap-2 text-xs text-slate-500"><ShieldCheck size={14} />개별 응답과 인터뷰 원문은 HCG만 열람합니다</div>
       </div>

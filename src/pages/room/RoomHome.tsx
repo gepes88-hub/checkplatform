@@ -41,9 +41,9 @@ export default function RoomHome() {
   const toReview = j.docs.filter((r) => r.status === 'uploaded').length;
   if (toReview) hcg.push({ tag: '검토', tone: 'violet', title: <>올라온 자료 <b>{toReview}건 검토</b></>, sub: `확인 완료 ${j.docDone} / ${j.docs.length}건`, to: 'documents' });
   const recReview = j.records.filter((r) => r.status === 'review').length;
-  if (recReview) hcg.push({ tag: '검수', tone: 'violet', title: <>인터뷰 요약 <b>{recReview}건 검수</b></>, sub: 'AI 요약 초안 → 검수해야 분석에 반영됩니다', to: 'interviews' });
+  if (recReview) hcg.push({ tag: '검수', tone: 'violet', title: <>인터뷰 요약 <b>{recReview}건 검수</b></>, sub: '검수해야 분석에 반영됩니다', to: 'interviews' });
   const recUp = j.records.filter((r) => r.status === 'uploaded' || r.status === 'failed').length;
-  if (recUp) hcg.push({ tag: '요약', tone: 'indigo', title: <>인터뷰 기록 <b>{recUp}건 AI 요약</b> 실행</>, to: 'interviews' });
+  if (recUp) hcg.push({ tag: '요약', tone: 'indigo', title: <>인터뷰 기록 <b>{recUp}건 요약</b></>, to: 'interviews' });
   j.records.filter((r) => r.mode === 'visit' && r.status === 'planned' && r.scheduled_at && new Date(r.scheduled_at).getTime() > Date.now() - 86400000)
     .slice(0, 2).forEach((r) => hcg.push({ tag: '방문', tone: 'slate', title: <>{r.code} {r.label ?? ''} 방문 인터뷰 <b>{fmtDate(r.scheduled_at, true)}</b></>, to: 'interviews' }));
   if (diag.status === 'review') hcg.push({ tag: '발행', tone: 'rose', title: <>교차 분석 이슈 <b>검수 · 고객 공개</b></>, to: 'analysis' });

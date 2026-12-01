@@ -144,7 +144,7 @@ export default function RoomDocuments() {
           className={cx('rounded-2xl border-2 border-dashed p-4 text-center cursor-pointer transition', drag ? 'border-indigo-400 bg-indigo-50' : 'border-sky-300 bg-sky-50/60 hover:bg-sky-50')}>
           {busy ? <div className="text-[13px] font-bold text-sky-800 inline-flex items-center gap-2"><Loader2 size={15} className="animate-spin" />올리는 중…</div>
             : <><div className="text-[13px] font-bold text-sky-800 inline-flex items-center gap-1.5"><FileUp size={15} />{cur ? `‘${cur.title}’에 올리기` : '파일 올리기'}</div>
-              <div className="text-[11.5px] text-sky-700/80 mt-1">끌어다 놓거나 눌러서 선택 · 20MB 이하<br />PDF·Word·텍스트는 AI가 1차 점검하고, 엑셀·한글 등은 원본으로 보관합니다</div></>}
+              <div className="text-[11.5px] text-sky-700/80 mt-1">끌어다 놓거나 눌러서 선택 · 20MB 이하<br />PDF · Word · 엑셀 · 한글 · 이미지 모두 올릴 수 있습니다</div></>}
         </div>
 
         {cur && (

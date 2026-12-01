@@ -101,7 +101,7 @@ export default function NewDiagnosis() {
           <div className="font-semibold">진행 순서 (약 2주)</div>
           <ol className="mt-3 space-y-3 text-slate-600">
             <li><b className="text-slate-900">① 설계</b> — 조직 구분과 문항을 확인합니다.</li>
-            <li><b className="text-slate-900">② 수집</b> — 직원 설문 링크 배포, 임원·조직장 AI 인터뷰, 인사 규정 업로드.</li>
+            <li><b className="text-slate-900">② 수집</b> — 직원 설문 링크 배포, 임원·팀장 인터뷰(방문·서면), 인사 규정·자료 업로드.</li>
             <li><b className="text-slate-900">③ 분석</b> — 영역별 수준, 영향도(IPA), 직원 유형, 제도 성숙도.</li>
             <li><b className="text-slate-900">④ 리포트</b> — HCG 컨설턴트 검수 후 발행됩니다.</li>
           </ol>
