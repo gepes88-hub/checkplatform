@@ -88,6 +88,14 @@ export default function RoomDocuments() {
     setAdding(false); setNw({ title: '', category: '기타', note: '' }); refresh();
   };
   const download = async (d: Doc) => {
+    if (d.path.startsWith('seed/')) {
+      // 데모 시드 자료는 저장소 파일 없이 본문만 있다 → 본문으로 내려받기
+      const { data: row } = await supabase.from('documents').select('text_content').eq('id', d.id).single();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob(['\ufeff' + (row?.text_content ?? '')], { type: (d.mime || 'text/plain') + ';charset=utf-8' }));
+      a.download = d.name; a.click();
+      return;
+    }
     const { data } = await supabase.storage.from('diag-docs').createSignedUrl(d.path, 60);
     if (data?.signedUrl) window.open(data.signedUrl, '_blank');
   };

@@ -69,15 +69,18 @@ export function Thread({ diagId, className, compact }: { diagId: string; classNa
           if (m.kind === 'system') return (
             <div key={m.id} className="rounded-lg bg-violet-50 ring-1 ring-violet-100 px-3 py-2 text-[11.5px] text-violet-800"><span className="text-violet-400 mr-1.5 mono text-[10px]">{fmtTime(m.created_at).slice(5)}</span>{m.body}</div>
           );
-          const p = m.user_id ? who.get(m.user_id) : undefined;
-          const mine = m.user_id === profile?.id;
+          // 계정 없이 남긴 고객 메시지(데모·이관 데이터)는 "[이름 · 소속] 본문" 형식
+          const tag = !m.user_id ? /^\[([^\]]+)\]\s*/.exec(m.body) : null;
+          const p = m.user_id ? who.get(m.user_id) : tag ? { id: '', name: tag[1], is_hcg: false } : undefined;
+          const body = tag ? m.body.slice(tag[0].length) : m.body;
+          const mine = Boolean(m.user_id) && m.user_id === profile?.id;
           const hcg = p?.is_hcg;
           return (
             <div key={m.id} className={cx('flex gap-2.5', mine && 'flex-row-reverse')}>
               <span className={cx('w-7 h-7 shrink-0 rounded-full text-white text-[11px] font-bold flex items-center justify-center', hcg ? 'bg-amber-500' : 'bg-indigo-500')}>{(p?.name ?? '?').charAt(0)}</span>
               <div className={cx('min-w-0 max-w-[85%]', mine && 'text-right')}>
                 <div className="text-[11px] text-slate-500"><b className="text-slate-800">{p?.name ?? '…'}</b> {hcg ? 'HCG' : ''} · {fmtTime(m.created_at).slice(5)}</div>
-                <div className={cx('mt-1 inline-block text-left rounded-xl px-3 py-2 whitespace-pre-wrap break-words', mine ? 'bg-indigo-600 text-white rounded-tr-sm' : 'bg-slate-100 rounded-tl-sm')}>{m.body}</div>
+                <div className={cx('mt-1 inline-block text-left rounded-xl px-3 py-2 whitespace-pre-wrap break-words', mine ? 'bg-indigo-600 text-white rounded-tr-sm' : 'bg-slate-100 rounded-tl-sm')}>{body}</div>
                 {m.ref && (
                   <div className={cx('mt-1.5 rounded-lg px-2.5 py-1.5 text-[11.5px] flex items-center gap-2 text-left', m.kind === 'request' && !m.resolved ? 'ring-1 ring-rose-200 bg-rose-50/60' : 'ring-1 ring-slate-200')}>
                     <span className={cx('font-bold shrink-0', m.kind === 'request' ? 'text-rose-600' : 'text-indigo-600')}>{m.kind === 'request' ? (m.resolved ? '처리됨' : '요청') : REF_LABEL[m.ref.type] ?? '참고'}</span>
