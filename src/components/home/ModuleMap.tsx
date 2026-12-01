@@ -42,11 +42,9 @@ export function ModuleMap({ src, onSrc }: { src: number; onSrc: (i: number) => v
   return (
     <div className="relative flex-1 min-h-0 grid gap-2.5 px-4 pt-2.5 pb-2.5 showcase-in" style={{ gridTemplateColumns: 'minmax(0,1.75fr) minmax(0,1fr)' }}>
       <div className="min-h-0 flex flex-col rounded-[14px] bg-white/[.88] shadow-[inset_0_0_0_1px_#fff,0_14px_30px_-24px_rgba(30,41,99,.55)] px-3.5 py-3">
-        <div className="flex items-center gap-1 mb-1">
-          <span className="text-[11px] font-bold text-slate-500 mr-1.5">출발 모듈</span>
-          {MODULES.map((m, i) => (
-            <button key={m.id} onClick={() => onSrc(i)} className={`mono text-[10.5px] font-bold px-1.5 py-1 rounded-[7px] ${i === src ? 'bg-rose-600 text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}`}>{m.id}</button>
-          ))}
+        <div className="flex items-center justify-between mb-1">
+          <span className="text-[11.5px] font-bold text-slate-700">출발 모듈 · <b className="text-rose-600">{MODULES[src].id} {MODULES[src].n}</b></span>
+          <span className="text-[10.5px] text-slate-400 font-semibold">박스를 누르면 출발 모듈이 바뀝니다</span>
         </div>
         <svg viewBox={`0 0 ${W} ${H}`} className="flex-1 w-full min-h-0" aria-label={`${NAME[id]}에서 시작하는 문제 전파`}>
           <defs>
@@ -81,7 +79,9 @@ export function ModuleMap({ src, onSrc }: { src: number; onSrc: (i: number) => v
           {MODULES.map((m) => {
             const [x, y] = P(m.id), o = ord[m.id], hit = o !== undefined;
             return (
-              <g key={m.id}>
+              <g key={m.id} role="button" tabIndex={0} aria-label={`${m.n}에서 시작`} className="cursor-pointer map-node"
+                onClick={() => onSrc(MODULES.findIndex((x) => x.id === m.id))}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSrc(MODULES.findIndex((x) => x.id === m.id)); } }}>
                 {o === 0 && <rect x={x - 44} y={y - 24} width={88} height={48} rx={14} fill="none" stroke="#e11d48" className="map-pulse" />}
                 <rect x={x - 39} y={y - 20} width={78} height={40} rx={11} fill={hit ? FILL[o] : '#fff'} stroke={hit ? STROKE[o] : '#e2e8f0'} strokeWidth={hit ? 1.6 : 1} />
                 <text x={x} y={y - 3} textAnchor="middle" fontSize={9.5} fontWeight={800} fontFamily="ui-monospace,monospace" fill={o === 0 ? '#ffe4e6' : hit ? STROKE[o] : '#94a3b8'}>{m.id}</text>
