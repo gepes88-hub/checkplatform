@@ -18,7 +18,7 @@ export default function Home() {
   const cur = OPTIONS.find((o) => o.id === sel)!;
   return (
     <AppShell wide>
-      <div className="h-full min-h-0 grid lg:grid-cols-[340px_minmax(0,1fr)] xl:grid-cols-[400px_minmax(0,1fr)] gap-6 lg:gap-9 xl:gap-11">
+      <div className="h-full min-h-0 grid lg:grid-cols-[310px_minmax(0,1fr)] xl:grid-cols-[350px_minmax(0,1fr)] gap-6 lg:gap-14 xl:gap-20">
         {/* 왼쪽: 진단 방식 선택 */}
         <section className="flex flex-col gap-3 min-h-0">
           <h1 className="text-2xl font-extrabold tracking-tight leading-snug"><span className="grad-text">Organization Diagnosis</span><br />조직·인사 진단</h1>
