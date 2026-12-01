@@ -35,11 +35,12 @@ export function Thread({ diagId, className, compact }: { diagId: string; classNa
   const who = new Map((people.data ?? []).map((p) => [p.id, p]));
   const [text, setText] = useState('');
   const [filter, setFilter] = useState<'all' | 'open'>('all');
-  const end = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   const list = (msgs.data ?? []).filter((m) => filter === 'all' || (m.kind === 'request' && !m.resolved));
   const openN = (msgs.data ?? []).filter((m) => m.kind === 'request' && !m.resolved).length;
 
-  useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [msgs.data?.length]);
+  // 스레드 안에서만 맨 아래로 (scrollIntoView 는 바깥 화면까지 끌어내려서 쓰지 않는다)
+  useEffect(() => { if (box.current) box.current.scrollTop = box.current.scrollHeight; }, [msgs.data?.length, filter]);
 
   const send = async () => {
     const t = text.trim();
@@ -62,7 +63,7 @@ export function Thread({ diagId, className, compact }: { diagId: string; classNa
           <button onClick={() => setFilter('open')} className={cx('px-2 py-0.5 rounded-full', filter === 'open' ? 'bg-slate-900 text-white' : 'text-slate-500')}>열린 요청 {openN}</button>
         </div>
       </div>
-      <div className={cx('flex-1 overflow-y-auto p-4 space-y-3.5 text-[12.5px]', compact ? 'max-h-72' : 'min-h-[18rem]')}>
+      <div ref={box} className={cx('flex-1 overflow-y-auto p-4 space-y-3.5 text-[12.5px]', compact ? 'max-h-72' : 'min-h-[18rem]')}>
         {!list.length && <div className="text-center text-slate-400 text-[12px] py-8">{filter === 'open' ? '열린 요청이 없습니다' : '아직 대화가 없습니다. 궁금한 점을 남겨 주세요.'}</div>}
         {list.map((m) => {
           if (m.kind === 'system') return (
@@ -88,7 +89,6 @@ export function Thread({ diagId, className, compact }: { diagId: string; classNa
             </div>
           );
         })}
-        <div ref={end} />
       </div>
       <div className="p-3 border-t border-slate-100">
         <div className="rounded-xl ring-1 ring-slate-200 focus-within:ring-indigo-400 flex items-end gap-2 px-3 py-2">
