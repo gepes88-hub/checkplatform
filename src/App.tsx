@@ -5,6 +5,7 @@ import { Spinner } from './components/ui';
 import { SecureRoom } from './components/secure/SecureRoom';
 import Login from './pages/Login';
 import Home from './pages/Home';
+import Sessions from './pages/Sessions';
 import NewDiagnosis from './pages/NewDiagnosis';
 import SelfCheck from './pages/SelfCheck';
 import Survey from './pages/Survey';
@@ -34,6 +35,7 @@ export default function App() {
       <Route path="/s/:token" element={<Survey />} />
       <Route path="/i/:token" element={<Interview />} />
       <Route path="/" element={<RequireAuth><Home /></RequireAuth>} />
+      <Route path="/sessions" element={<RequireAuth><Sessions /></RequireAuth>} />
       <Route path="/new" element={<RequireAuth><NewDiagnosis /></RequireAuth>} />
       <Route path="/admin" element={<RequireAuth><Admin /></RequireAuth>} />
       <Route path="/room/:id" element={<RequireAuth><SecureRoom /></RequireAuth>}>

@@ -1,20 +1,26 @@
 import type { ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { LogOut, ShieldCheck } from 'lucide-react';
 import { Brand } from './Brand';
 import { supabase } from '../lib/supabase';
 import { useSession } from '../state/session';
 
-/** 보안 공간 바깥 — 진단 목록·새 진단·셀프 체크 화면의 기본 틀 */
-export function AppShell({ children }: { children: ReactNode }) {
+/** 보안 공간 바깥 — 홈·진단 세션·새 진단 화면의 기본 틀. wide=true 면 화면 전체 폭(홈) */
+export function AppShell({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
   const { profile } = useSession();
   const nav = useNavigate();
+  const box = wide ? 'px-6 xl:px-7' : 'max-w-6xl mx-auto px-5';
+  const tab = ({ isActive }: { isActive: boolean }) => `font-semibold ${isActive ? 'text-slate-900' : 'text-slate-500 hover:text-slate-800'}`;
   return (
-    <div className="min-h-screen">
-      <header className="bg-white border-b border-slate-200">
-        <div className="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between gap-4">
-          <Link to="/"><Brand /></Link>
-          <div className="flex items-center gap-3 text-sm">
+    <div className={wide ? 'min-h-screen lg:h-screen flex flex-col' : 'min-h-screen'}>
+      <header className={wide ? 'shrink-0' : 'bg-white border-b border-slate-200'}>
+        <div className={`${box} h-16 grid grid-cols-[1fr_auto_1fr] items-center gap-4`}>
+          <Link to="/" className="justify-self-start"><Brand /></Link>
+          <nav className="flex items-center gap-7 text-[13.5px]">
+            <NavLink to="/" end className={tab}>진단</NavLink>
+            <NavLink to="/sessions" className={tab}>진단 세션</NavLink>
+          </nav>
+          <div className="justify-self-end flex items-center gap-3 text-sm">
             {profile?.is_hcg && <Link to="/admin" className="inline-flex items-center gap-1.5 text-indigo-700 font-semibold"><ShieldCheck size={15} />HCG 콘솔</Link>}
             {profile && <span className="text-slate-500 hidden sm:inline">{profile.full_name ?? profile.email}</span>}
             {profile && (
@@ -24,7 +30,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </div>
       </header>
-      <main className="max-w-6xl mx-auto px-5 py-8">{children}</main>
+      <main className={wide ? `${box} pb-5 flex-1 min-h-0` : 'max-w-6xl mx-auto px-5 py-8'}>{children}</main>
     </div>
   );
 }

@@ -24,3 +24,11 @@ body { font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSy
 .watermark { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
 .watermark span { position: absolute; white-space: nowrap; transform: rotate(-24deg); font-size: 13px; color: rgba(15, 23, 42, .045); font-weight: 600; user-select: none; }
 @media print { .no-print { display: none !important; } body { background: #fff; } }
+
+/* ---------- 홈 ---------- */
+.grad-text { background: linear-gradient(90deg, #2563eb, #7c3aed 55%, #d946ef); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.grad-btn { background: linear-gradient(90deg, #2563eb, #7c3aed 60%, #c026d3); box-shadow: 0 12px 24px -12px rgba(124, 58, 237, .6); }
+@keyframes showcase-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@keyframes showcase-prog { from { width: 0; } to { width: 100%; } }
+.showcase-in { animation: showcase-in .5s cubic-bezier(.2, .7, .2, 1) both; }
+.showcase-prog { width: 0; animation: showcase-prog linear forwards; }

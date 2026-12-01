@@ -1,0 +1,60 @@
+// @ts-nocheck — 시안에서 옮긴 SVG 문자열 생성기(정적 데이터 전용)
+// 홈 모듈 쇼케이스의 대표 프레임(SVG 문자열). 우리 정적 데이터만 그리므로 innerHTML 사용.
+/* eslint-disable @typescript-eslint/no-explicit-any */
+const T=(x:number,y:number,t:string|number,o='')=>`<text x="${x}" y="${y}" ${o}>${t}</text>`;
+export const FRAMES: Record<string,(d:any)=>string> = {};
+const S:any = FRAMES;
+S.curve=d=>{const x0=60,x1=470,y0=250,y1=40;let s=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y0}" stroke="#cbd5e1"/><line x1="${x0}" y1="${y0}" x2="${x0}" y2="${y1}" stroke="#cbd5e1"/>`;
+ const lab=['D','C','B','A','S'],X=i=>x0+40+i*((x1-x0-80)/4),Y=v=>y0-(v-40)/(200-40)*(y0-y1);
+ [50,100,150,200].forEach(v=>s+=`<line x1="${x0}" y1="${Y(v)}" x2="${x1}" y2="${Y(v)}" stroke="#eef0f6"/>`+T(x0-8,Y(v)+4,v+'%',`text-anchor="end" font-size="9.5" fill="#94a3b8"`));
+ lab.forEach((l,i)=>s+=T(X(i),y0+18,l,`text-anchor="middle" font-size="11" font-weight="800" fill="#475569"`));
+ const line=(arr,c,dash,w)=>`<polyline points="${arr.map((v,i)=>X(i)+','+Y(v)).join(' ')}" fill="none" stroke="${c}" stroke-width="${w}" ${dash?'stroke-dasharray="5 5"':''} stroke-linecap="round"/>`+arr.map((v,i)=>`<circle cx="${X(i)}" cy="${Y(v)}" r="${dash?3:4.5}" fill="${c}"/>`).join('');
+ s+=`<path d="M${X(0)},${Y(d.rec[0])} ${d.rec.map((v,i)=>'L'+X(i)+','+Y(v)).join(' ')} L${X(4)},${Y(d.cur[4])} ${d.cur.slice().reverse().map((v,i)=>'L'+X(4-i)+','+Y(v)).join(' ')}Z" fill="rgba(225,29,72,.07)"/>`;
+ s+=line(d.rec,'#7c3aed',true,2)+line(d.cur,'#e11d48',false,3);
+ s+=T(X(4)+10,Y(d.rec[4])+4,'권장 차등',`font-size="11" font-weight="800" fill="#7c3aed"`)+T(X(4)+10,Y(d.cur[4])+4,'현재',`font-size="11" font-weight="800" fill="#e11d48"`);
+ s+=T(x0,y1-14,'등급별 성과급 지급률 (B=100%)',`font-size="11" font-weight="700" fill="#64748b"`);return s};
+S.radar=d=>{const cx=260,cy=140,R=95,n=d.length;let s='';[.25,.5,.75,1].forEach(k=>s+=`<polygon points="${d.map((_,i)=>{const a=(-90+i*360/n)*Math.PI/180;return(cx+R*k*Math.cos(a))+','+(cy+R*k*Math.sin(a))}).join(' ')}" fill="none" stroke="#e2e8f0"/>`);
+ const poly=(key,c,f,dash)=>`<polygon points="${d.map((x,i)=>{const a=(-90+i*360/n)*Math.PI/180;return(cx+R*x[key]/100*Math.cos(a))+','+(cy+R*x[key]/100*Math.sin(a))}).join(' ')}" fill="${f}" stroke="${c}" stroke-width="2" ${dash?'stroke-dasharray="4 4"':''}/>`;
+ s+=poly(2,'#7c3aed','none',true)+poly(1,'#2563eb','rgba(37,99,235,.15)');
+ d.forEach((x,i)=>{const a=(-90+i*360/n)*Math.PI/180;s+=T(cx+(R+22)*Math.cos(a),cy+(R+16)*Math.sin(a)+4,x[0],`text-anchor="middle" font-size="11" font-weight="800" fill="${x[1]<55?'#e11d48':'#334155'}"`)});
+ return s+T(30,30,'━ 우리 리더',`font-size="11" font-weight="800" fill="#2563eb"`)+T(30,48,'┅ 업계 상위 25%',`font-size="11" font-weight="800" fill="#7c3aed"`)};
+S.grid=d=>{const fam=['경영지원','영업','생산','연구'],lv=['L1','L2','L3','L4'];const x0=110,y0=40,cw=90,rh=40;let s='';
+ lv.forEach((l,j)=>s+=T(x0+j*cw+cw/2,y0-10,l,`text-anchor="middle" font-size="11" font-weight="800" fill="#475569"`));
+ fam.forEach((f,i)=>{s+=T(x0-10,y0+i*rh+rh/2+4,f,`text-anchor="end" font-size="11" font-weight="800" fill="#334155"`);lv.forEach((l,j)=>{const v=d[i][j];const c=v==2?'#eef2ff':v==1?'#fef3c7':'#fff';s+=`<rect x="${x0+j*cw+3}" y="${y0+i*rh+3}" width="${cw-6}" height="${rh-6}" rx="7" fill="${c}" stroke="${v==0?'#fb7185':'#e2e8f0'}" ${v==0?'stroke-dasharray="3 3"':''}/>`+T(x0+j*cw+cw/2,y0+i*rh+rh/2+4,v==2?'정의됨':v==1?'일부':'없음',`text-anchor="middle" font-size="10.5" font-weight="700" fill="${v==0?'#e11d48':v==1?'#b45309':'#4f46e5'}"`)})});
+ return s+T(x0,y0+4*rh+22,'직군 × 레벨별 직무기술서 · 역량 정의 현황',`font-size="11" font-weight="700" fill="#64748b"`)};
+S.nine=d=>{const x0=110,y0=24,c=82,r=62;let s='';const lab=[['수수께끼','성장 인재','스타'],['일관 기여','핵심 기여','고성과'],['위험','기여자','전문가']];
+ for(let i=0;i<3;i++)for(let j=0;j<3;j++){const v=d[i][j],star=(i==0&&j==2)||(i==0&&j==1)||(i==1&&j==2);
+  s+=`<rect x="${x0+j*c+3}" y="${y0+i*r+3}" width="${c-6}" height="${r-6}" rx="9" fill="${star?'#f5f0ff':'#fff'}" stroke="${star?'#c4b5fd':'#e2e8f0'}"/>`+T(x0+j*c+c/2,y0+i*r+26,lab[i][j],`text-anchor="middle" font-size="10.5" font-weight="700" fill="#64748b"`)+T(x0+j*c+c/2,y0+i*r+45,v+'명',`text-anchor="middle" font-size="15" font-weight="850" fill="${star?'#7c3aed':'#0f172a'}"`)}
+ s+=T(x0-14,y0+r*1.5,'잠재력',`text-anchor="middle" font-size="11" font-weight="800" fill="#475569" transform="rotate(-90 ${x0-14} ${y0+r*1.5})"`)+T(x0+c*1.5,y0+3*r+18,'성과 →',`text-anchor="middle" font-size="11" font-weight="800" fill="#475569"`);
+ s+=`<rect x="${x0+3*c+18}" y="${y0+10}" width="118" height="64" rx="10" fill="#fff1f3" stroke="#fecdd3"/>`+T(x0+3*c+30,y0+32,'스타 12명 중',`font-size="11" fill="#9f1239" font-weight="700"`)+T(x0+3*c+30,y0+54,'이탈 위험 5명',`font-size="14" fill="#e11d48" font-weight="850"`);return s};
+S.apc=d=>{const cx=255,cy=140,R=104,n=d.length;let s=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#e0e7ff" stroke-width="2"/>`;
+ [1,2,3,4].forEach(l=>s+=`<circle cx="${cx}" cy="${cy}" r="${R*l/4}" fill="none" stroke="${l==3?'#e9d5ff':'#eef0f6'}" ${l==3?'stroke-dasharray="4 4"':''}/>`);
+ d.forEach(([n_,lv],i)=>{const a=(-90+i*360/n)*Math.PI/180,x=cx+R*Math.cos(a),y=cy+R*Math.sin(a),r=R*lv/4;
+  s+=`<line x1="${cx}" y1="${cy}" x2="${cx+r*Math.cos(a)}" y2="${cy+r*Math.sin(a)}" stroke="${lv<2?'#fb7185':'#818cf8'}" stroke-width="7" stroke-linecap="round"/>`;
+  const tx=cx+(R+6)*Math.cos(a),ty=cy+(R+6)*Math.sin(a),anc=Math.abs(Math.cos(a))<.2?'middle':Math.cos(a)>0?'start':'end';
+  s+=`<circle cx="${x}" cy="${y}" r="4" fill="${lv<2?'#e11d48':'#6366f1'}"/>`+T(tx+(anc=='start'?6:anc=='end'?-6:0),ty+(Math.sin(a)>.5?14:Math.sin(a)<-.5?-8:4),`${n_} <tspan fill="${lv<2?'#e11d48':'#7c3aed'}" font-weight="850">L${lv}</tspan>`,`text-anchor="${anc}" font-size="10.5" font-weight="700" fill="#334155"`)});
+ s+=`<circle cx="${cx}" cy="${cy}" r="24" fill="#fff" stroke="#e2e8f0"/>`+T(cx,cy-2,'평균',`text-anchor="middle" font-size="9" fill="#94a3b8"`)+T(cx,cy+12,'L1.9',`text-anchor="middle" font-size="13" font-weight="850" fill="#0f172a"`);
+ s+=T(4,214,'L1 관습적 운영',`font-size="9.5" fill="#94a3b8"`)+T(4,228,'L2 제도적 공정성',`font-size="9.5" fill="#94a3b8"`)+T(4,242,'L3 전략적 체계화  ┅ 목표',`font-size="9.5" fill="#a855f7"`)+T(4,256,'L4 유기적 적응',`font-size="9.5" fill="#94a3b8"`);return s};
+S.pyr2=d=>{let s='';const cx=150,top=34,h=34;d.forEach(([n,yrs,std,bad],i)=>{const y=top+i*(h+7),ww=70+i*36;
+ s+=`<rect x="${cx-ww/2}" y="${y}" width="${ww}" height="${h}" rx="7" fill="${bad?'#ffe4e6':'#eef2ff'}" stroke="${bad?'#fb7185':'#c7d2fe'}"/>`+T(cx,y+21,n,`text-anchor="middle" font-size="11.5" font-weight="800" fill="#0f172a"`);
+ const bx=290,u=30;s+=`<rect x="${bx}" y="${y+10}" width="${yrs*u}" height="14" rx="4" fill="${bad?'#fb7185':'#a5b4fc'}"/><line x1="${bx+std*u}" y1="${y+5}" x2="${bx+std*u}" y2="${y+29}" stroke="#0f172a" stroke-width="2"/>`+T(bx+Math.max(yrs,std)*u+8,y+21,`${yrs}년 / 기준 ${std}년`,`font-size="10.5" font-weight="800" fill="${bad?'#e11d48':'#475569'}"`);});
+ return s+T(150,22,'직급 구조',`text-anchor="middle" font-size="11" font-weight="700" fill="#64748b"`)+T(290,22,'실제 체류 연한  │ 규정 기준',`font-size="11" font-weight="700" fill="#64748b"`)};
+S.org4=d=>{let s='';const P=[['Strategic Alignment','전략 적합 · R&R 명확',d[0]],['Span of Control','통솔 범위 · 의사결정 권한',d[1]],['Process','부서 간 협조 · 소통',d[2]],['통합 · 분권화','기능 중복 · 분산',d[3]]];
+ P.forEach(([a,b,v],i)=>{const x=20+(i%2)*190,y=20+Math.floor(i/2)*92;const c=v=='bad'?'#e11d48':v=='mid'?'#d97706':'#059669';
+  s+=`<rect x="${x}" y="${y}" width="178" height="80" rx="10" fill="#fff" stroke="${v=='bad'?'#fda4af':'#e2e8f0'}"/>`+`<circle cx="${x+162}" cy="${y+16}" r="5" fill="${c}"/>`+T(x+14,y+26,a,`font-size="12" font-weight="850" fill="#0f172a"`)+T(x+14,y+44,b,`font-size="10.5" fill="#64748b"`)+T(x+14,y+66,v=='bad'?'개선 시급':v=='mid'?'관찰 필요':'양호',`font-size="10.5" font-weight="800" fill="${c}"`)});
+ const six=[['조직 간 유사·중복',7],['공백 업무',4],['전략 불일치 업무',2],['과업 단계 비표준',3],['과업 내용 비표준',2],['비효율 관행 단계',5]];
+ s+=T(410,30,'R&R 비효율 6유형 · 발견 건수',`font-size="11" font-weight="800" fill="#334155"`);
+ six.forEach(([t,c],i)=>{const y=46+i*27;s+=T(410,y+12,t,`font-size="10.5" fill="#475569"`)+`<rect x="410" y="${y+16}" width="${c*13}" height="6" rx="3" fill="${c>=5?'#fb7185':'#a5b4fc'}"/>`+T(410+c*13+6,y+23,c+'건',`font-size="10" font-weight="800" fill="#334155"`)});
+ return s+T(20,226,'조직구조 진단 4관점',`font-size="11" font-weight="700" fill="#64748b"`)};
+S.gap=d=>{let s='';const x0=110,top=34,bh=13;s+=T(x0,22,'■ 가용 인원   □ 적정 인원(거시·미시 산정)',`font-size="10.5" font-weight="700" fill="#64748b"`);
+ d.forEach(([n,cur,need],i)=>{const y=top+i*44,u=2.6,diff=cur-need;s+=T(x0-10,y+20,n,`text-anchor="end" font-size="11.5" font-weight="800" fill="#334155"`);
+  s+=`<rect x="${x0}" y="${y+4}" width="${cur*u}" height="${bh}" rx="4" fill="${Math.abs(diff)/need>.12?'#fb7185':'#818cf8'}"/><rect x="${x0}" y="${y+20}" width="${need*u}" height="${bh}" rx="4" fill="none" stroke="#7c3aed" stroke-dasharray="3 3"/>`;
+  s+=T(x0+Math.max(cur,need)*u+10,y+20,(diff>0?'+':'')+diff+'명',`font-size="11" font-weight="850" fill="${Math.abs(diff)/need>.12?'#e11d48':'#475569'}"`)});
+ return s};
+S.quad2=d=>{const x0=60,y0=26,W=250,H=200;let s=`<rect x="${x0}" y="${y0}" width="${W}" height="${H}" rx="10" fill="#fff" stroke="#e2e8f0"/><line x1="${x0+W/2}" y1="${y0}" x2="${x0+W/2}" y2="${y0+H}" stroke="#e2e8f0"/><line x1="${x0}" y1="${y0+H/2}" x2="${x0+W}" y2="${y0+H/2}" stroke="#e2e8f0"/>`;
+ [['People','관계·배려',0,0],['Change','혁신·도전',1,0],['System','규정·절차',0,1],['Result','성과·실행',1,1]].forEach(([a,b,i,j])=>s+=T(x0+12+i*W/2,y0+20+j*H/2,a,`font-size="12" font-weight="800" fill="#334155"`)+T(x0+12+i*W/2,y0+35+j*H/2,b,`font-size="10" fill="#94a3b8"`));
+ const cur=[x0+70,y0+H-45],tar=[x0+W-60,y0+60];s+=`<line x1="${cur[0]}" y1="${cur[1]}" x2="${tar[0]}" y2="${tar[1]}" stroke="#7c3aed" stroke-width="1.6" stroke-dasharray="5 5"/><circle cx="${cur[0]}" cy="${cur[1]}" r="9" fill="#e11d48"/><circle cx="${tar[0]}" cy="${tar[1]}" r="9" fill="none" stroke="#7c3aed" stroke-width="2.5"/>`+T(cur[0]+14,cur[1]+4,'As-Is',`font-size="11" font-weight="800" fill="#e11d48"`)+T(tar[0]-14,tar[1]+4,'To-Be',`text-anchor="end" font-size="11" font-weight="800" fill="#7c3aed"`);
+ // employee type
+ const T4=[['Effective','몰입·효과',d[0],'#10b981'],['Frustrated','몰입↑ 좌절',d[1],'#f59e0b'],['Detached','이탈형',d[2],'#94a3b8'],['Ineffective','비효과',d[3],'#e11d48']];
+ s+=T(340,34,'직원 유형 4분면',`font-size="11" font-weight="800" fill="#334155"`)+T(340,50,'Driver × Outcome',`font-size="10" fill="#94a3b8"`);
+ T4.forEach(([a,b,v,c],i)=>{const y=64+i*40;s+=`<rect x="340" y="${y}" width="${v*3}" height="18" rx="5" fill="${c}" opacity=".85"/>`+T(340+v*3+8,y+13,v+'%',`font-size="11" font-weight="850" fill="#0f172a"`)+T(340,y+32,a+' · '+b,`font-size="10" fill="#64748b"`)});return s};
