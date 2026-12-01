@@ -56,12 +56,17 @@ HCG 진단 원칙을 그대로 따릅니다.
 - 문장은 경영진이 읽는 보고서 문체(~함, ~임 대신 평서형 "~다"), 짧고 구체적으로. 컨설팅 용어를 남발하지 않습니다.
 ${isModule ? '- 모듈 딥진단입니다. 선택 모듈 영역을 중심으로 쓰되, 헬스체크 축약 문항(몰입·재직의도)과의 관계를 함께 해석합니다.' : '- HR 헬스체크입니다. 전 영역을 보고, 깊게 볼 모듈(딥진단)을 추천합니다. 모듈 id: m1 평가·성과관리, m2 보상, m3 직급·승진, m4 조직구조·R&R, m5 인력운영, m6 조직문화·EX, m7 리더십, m8 직무·역량.'}
 
+이슈와 근거 규칙:
+- issues 는 핵심 이슈를 포함한 전체 이슈 목록(보통 6~10개)이고, key_issues 는 그중 3개를 같은 제목 그대로 다시 쓴 것입니다.
+- 모든 이슈에 evidence 를 붙입니다. 같은 결론을 가리키는 근거를 출처별로 찾습니다: document(규정·문서 점검), survey(설문 수치), interview(검수된 인터뷰 요약), data(인사 데이터·성숙도). 해당 출처에 근거가 없으면 그 출처는 넣지 않습니다(지어내지 않음).
+- 근거 출처가 많을수록 certainty 를 높게, 하나뿐이면 "통상 그러함" 또는 "가능성 높음"으로 둡니다.
+
 출력 JSON 한 개만:
 {
  "headline": "진단 결과를 한 문장으로",
  "summary": [{"title":"핵심 메시지","body":"2~3문장"}],
  "key_issues": [{"title":"","domain_id":"","finding":"무엇이 문제인지 2~3문장","evidence":[{"source":"survey|interview|document|data","text":"근거(수치 포함)"}],"certainty":"확실|가능성 높음|통상 그러함","severity":1,"impact":1,"library_id":null}],
- "issues": [{"title":"","domain_id":"","finding":"","certainty":"","severity":1,"impact":1,"library_id":null}],
+ "issues": [{"title":"","domain_id":"","finding":"","evidence":[{"source":"survey|interview|document|data","text":"근거(수치 포함)"}],"certainty":"","severity":1,"impact":1,"library_id":null}],
  "root_cause": {"core":"본질 이슈 한두 문장","chains":[{"cause":"근본 원인","leads_to":["이슈 제목"]}]},
  "say_do": [{"topic":"","say":"구성원 인식","do":"문서·데이터상 실제","gap":"차이의 의미"}],
  "domain_notes": {"영역 id":"한두 문장 해석"},
