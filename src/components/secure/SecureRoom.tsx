@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Navigate, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Lock, LogOut, Check, Eye, LayoutDashboard } from 'lucide-react';
+import { Lock, LogOut, Check, Eye, LayoutDashboard, ChevronDown } from 'lucide-react';
 import { useMessages } from './Thread';
 import { supabase, q } from '../../lib/supabase';
 import { cx, fmtDate } from '../../lib/format';
@@ -50,7 +50,8 @@ export function SecureRoom() {
   const scroller = useRef<HTMLDivElement>(null);
   const loc = useLocation();
   // 단계를 옮기면 작업면을 맨 위부터 보여준다
-  useEffect(() => { scroller.current?.scrollTo({ top: 0 }); }, [loc.pathname]);
+  const [expand, setExpand] = useState(false);
+  useEffect(() => { scroller.current?.scrollTo({ top: 0 }); setExpand(false); }, [loc.pathname]);
 
   // 입장 기록
   useEffect(() => {
@@ -82,33 +83,53 @@ export function SecureRoom() {
   const realHcg = Boolean(profile?.is_hcg);
   // HCG가 '고객 화면 보기'를 켜면 화면 전체가 고객 권한 기준으로 그려진다 (데이터 권한은 그대로, 보이는 것만 고객과 같게)
   const isHcg = realHcg && !preview;
+  const seg = loc.pathname.split('/')[3] ?? '';
+  const full = seg === '' || seg === 'pay';
+  const viewToggle = realHcg ? (
+    <div className="hidden md:flex items-center rounded-xl bg-white/5 ring-1 ring-white/10 p-0.5 text-[11.5px] shrink-0" role="group" aria-label="보기 전환">
+      <button onClick={() => setPreview(false)} className={cx('px-2.5 py-1 rounded-lg', !preview ? 'bg-amber-400/90 text-slate-900 font-semibold' : 'text-slate-400 hover:text-white')}>HCG{full ? ' 화면' : ''}</button>
+      <button onClick={() => setPreview(true)} className={cx('px-2.5 py-1 rounded-lg inline-flex items-center gap-1', preview ? 'bg-white text-slate-900 font-semibold' : 'text-slate-400 hover:text-white')}><Eye size={12} />고객{full ? ' 화면 보기' : ''}</button>
+    </div>
+  ) : <span className="hidden md:inline-flex text-xs rounded-full px-2.5 py-1 bg-white/10 text-slate-300 shrink-0">고객사</span>;
+  const lockExit = (
+    <>
+      <button onClick={() => { setLocked(true); void logAccess(diag.id, 'lock'); }} className="hidden sm:inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-white shrink-0" title="화면 잠그기"><Lock size={14} />{full && '잠금'}</button>
+      <button onClick={exit} className="inline-flex items-center gap-1.5 text-xs rounded-lg bg-white/10 hover:bg-white/15 px-3 py-1.5 shrink-0" title="공간 나가기"><LogOut size={14} />{full ? '공간 나가기' : '나가기'}</button>
+    </>
+  );
 
   return (
     <Ctx.Provider value={{ diag, refresh: () => qc.invalidateQueries({ queryKey: ['diag', id] }), isHcg, viewer }}>
       {!opened && <Gate code={diag.code} org={diag.orgs?.name ?? ''} onDone={() => setOpened(true)} />}
       <div className={cx('h-screen bg-slate-950 text-slate-100 flex flex-col', opened && 'vault-open')}>
-        {/* 상단 보안 바 */}
-        <header className="h-16 shrink-0 border-b border-white/10 flex items-center gap-3 sm:gap-4 px-4 sm:px-5">
-          <Mark dark size={26} />
-          <div className="min-w-0 max-w-[34rem]">
-            <div className="flex items-center gap-2 text-[11px] text-emerald-300/90 tracking-wide">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot" />보안 진단 공간 <span className="mono text-slate-400">· SESSION {diag.code}</span>
+        {/* 상단 보안 바 — 홈·결제는 크게, 작업 화면(자료·설문·인터뷰·분석·보고서)은 한 줄로 */}
+        {full ? (
+          <header className="h-16 shrink-0 border-b border-white/10 flex items-center gap-3 sm:gap-4 px-4 sm:px-5">
+            <Mark dark size={26} />
+            <div className="min-w-0 max-w-[34rem]">
+              <div className="flex items-center gap-2 text-[11px] text-emerald-300/90 tracking-wide">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot" />보안 진단 공간 <span className="mono text-slate-400">· SESSION {diag.code}</span>
+              </div>
+              <div className="text-sm font-semibold truncate">{diag.orgs?.name} <span className="text-slate-400 font-normal">/ {diag.title}</span></div>
             </div>
-            <div className="text-sm font-semibold truncate">{diag.orgs?.name} <span className="text-slate-400 font-normal">/ {diag.title}</span></div>
-          </div>
-          <HomeButton diag={diag} isHcg={isHcg} />
-          <div className="flex-1" />
-          {realHcg ? (
-            <div className="hidden md:flex items-center rounded-xl bg-white/5 ring-1 ring-white/10 p-0.5 text-[11.5px]" role="group" aria-label="보기 전환">
-              <button onClick={() => setPreview(false)} className={cx('px-2.5 py-1 rounded-lg', !preview ? 'bg-amber-400/90 text-slate-900 font-semibold' : 'text-slate-400 hover:text-white')}>HCG 화면</button>
-              <button onClick={() => setPreview(true)} className={cx('px-2.5 py-1 rounded-lg inline-flex items-center gap-1', preview ? 'bg-white text-slate-900 font-semibold' : 'text-slate-400 hover:text-white')}><Eye size={12} />고객 화면 보기</button>
+            <HomeButton diag={diag} isHcg={isHcg} />
+            <div className="flex-1" />
+            {viewToggle}
+            {lockExit}
+          </header>
+        ) : (
+          <header className="h-12 shrink-0 border-b border-white/10 flex items-center gap-2.5 px-3 sm:px-4">
+            <Mark dark size={22} />
+            <div className="min-w-0 w-36 xl:w-48 shrink-0 leading-tight">
+              <div className="text-[12.5px] font-semibold truncate">{diag.orgs?.name}</div>
+              <div className="text-[10.5px] text-slate-400 truncate flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot shrink-0" />{diag.title}</div>
             </div>
-          ) : (
-            <span className="hidden md:inline-flex text-xs rounded-full px-2.5 py-1 bg-white/10 text-slate-300">고객사</span>
-          )}
-          <button onClick={() => { setLocked(true); void logAccess(diag.id, 'lock'); }} className="hidden sm:inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-white" title="화면 잠그기"><Lock size={14} />잠금</button>
-          <button onClick={exit} className="inline-flex items-center gap-1.5 text-xs rounded-lg bg-white/10 hover:bg-white/15 px-3 py-1.5"><LogOut size={14} />공간 나가기</button>
-        </header>
+            <HomeButton diag={diag} isHcg={isHcg} compact />
+            <RailPills diag={diag} expanded={expand} onToggle={() => setExpand(!expand)} />
+            {viewToggle}
+            {lockExit}
+          </header>
+        )}
         {preview && (
           <div className="shrink-0 flex items-center justify-center gap-3 px-4 py-1.5 text-[12px] text-slate-900" style={{ background: 'linear-gradient(90deg,#fde68a,#fbcfe8,#c4b5fd)' }}>
             <Eye size={14} /><b>고객 미리보기 중</b><span className="hidden sm:inline text-slate-700">고객사 담당자에게 보이는 화면입니다. HCG 전용 기능과 검수 전 내용은 숨겨집니다.</span>
@@ -116,7 +137,7 @@ export function SecureRoom() {
           </div>
         )}
 
-        <JourneyRail diag={diag} />
+        {(full || expand) && <JourneyRail diag={diag} />}
 
         {/* 본문 — 밝은 작업면 */}
         <main className="flex-1 min-h-0 p-2 sm:p-2.5">
@@ -268,12 +289,21 @@ function JourneyRail({ diag }: { diag: Diagnosis }) {
 }
 
 /** 진단실 홈 — 단계와 상관없이 할 일·근거 현황·대화를 모아 보는 대시보드로 가는 버튼 */
-function HomeButton({ diag, isHcg }: { diag: Diagnosis; isHcg: boolean }) {
+function HomeButton({ diag, isHcg, compact }: { diag: Diagnosis; isHcg: boolean; compact?: boolean }) {
   const loc = useLocation();
   const msgs = useMessages(diag.id);
   const open = (msgs.data ?? []).filter((m) => m.kind === 'request' && !m.resolved).length;
   const active = (loc.pathname.split('/')[3] ?? '') === '';
   const lockedOut = diag.pay_status !== 'paid' && !isHcg;
+  if (compact) {
+    if (lockedOut) return null;
+    return (
+      <NavLink to="" end title="진단실 홈 — 할 일 · 근거 현황 · 대화" className="relative home-btn text-white hover:brightness-110 rounded-lg px-2.5 h-8 inline-flex items-center gap-1.5 text-[12px] font-bold shrink-0">
+        <LayoutDashboard size={15} />홈
+        {open > 0 && <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-[16px] px-1 rounded-full bg-rose-500 text-white text-[9.5px] font-bold flex items-center justify-center ring-2 ring-slate-950">{open}</span>}
+      </NavLink>
+    );
+  }
   if (lockedOut) {
     return (
       <div className="hidden sm:flex items-center gap-2.5 rounded-xl px-3 py-1.5 ring-1 ring-white/10 text-slate-500 cursor-not-allowed" title="결제 후 열립니다">
@@ -291,5 +321,41 @@ function HomeButton({ diag, isHcg }: { diag: Diagnosis; isHcg: boolean }) {
       </div>
       {open > 0 && <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-slate-950">{open}</span>}
     </NavLink>
+  );
+}
+
+/** 작업 화면용 한 줄 레일 — 단계 알약 + 주차 · D-day. 펼치기를 누르면 아래에 전체 레일 */
+function RailPills({ diag, expanded, onToggle }: { diag: Diagnosis; expanded: boolean; onToggle: () => void }) {
+  const j = useJourney(diag);
+  const loc = useLocation();
+  const seg = loc.pathname.split('/')[3] ?? '';
+  const rep = reportDate(diag);
+  return (
+    <div className="flex-1 min-w-0 flex items-center gap-1.5 overflow-hidden">
+      <div className="flex-1 min-w-0 flex items-center gap-1 overflow-x-auto no-scrollbar">
+        {j.views.map((v, i) => {
+          const active = seg === v.to;
+          const lock = v.state === 'lock';
+          const dot = v.state === 'done' ? 'bg-emerald-400' : v.state === 'now' ? 'bg-violet-400' : v.state === 'sample' ? 'bg-fuchsia-400' : 'bg-slate-600';
+          const cls = cx('shrink-0 inline-flex items-center gap-1.5 rounded-lg px-2.5 h-8 text-[12px] whitespace-nowrap transition',
+            active ? 'bg-white text-slate-900 font-semibold' : lock ? 'text-slate-600 cursor-not-allowed' : 'text-slate-300 hover:bg-white/10',
+            v.state === 'sample' && !active && 'sample-cta text-white');
+          const inner = (
+            <>
+              {lock ? <LockIcon /> : <span className={cx('w-1.5 h-1.5 rounded-full', dot, v.state === 'now' && !active && 'live-dot')} />}
+              <span className="mono text-[10px] opacity-60">{i}</span>{v.label}
+              {active && v.state !== 'done' && v.progress > 0 && <span className="text-[10.5px] text-slate-500 num">{v.progress}%</span>}
+            </>
+          );
+          return lock ? <span key={v.key} className={cls} title="결제 후 열립니다">{inner}</span> : <NavLink key={v.key} to={v.to} className={cls} title={v.sub}>{inner}</NavLink>;
+        })}
+      </div>
+      <span className="hidden lg:inline text-[11px] text-slate-400 shrink-0 whitespace-nowrap">
+        {j.paid ? <>{j.week}주차{rep && <> · 보고회 <b className="text-slate-200">{dday(rep)}</b></>}</> : <span className="text-amber-300">결제 대기</span>}
+      </span>
+      <button onClick={onToggle} title={expanded ? '진단 여정 접기' : '진단 여정 펼치기'} className={cx('shrink-0 w-8 h-8 rounded-lg inline-flex items-center justify-center hover:bg-white/10', expanded ? 'text-white bg-white/10' : 'text-slate-400')}>
+        <ChevronDown size={15} className={cx('transition', expanded && 'rotate-180')} />
+      </button>
+    </div>
   );
 }
