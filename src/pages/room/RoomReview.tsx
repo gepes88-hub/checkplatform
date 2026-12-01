@@ -8,6 +8,7 @@ import type { Domain, MaturityArea, MaturityScore, Report, ReportIssue, ReportSe
 import { useRoom, logAccess } from '../../components/secure/SecureRoom';
 import { postMessage } from '../../components/secure/Thread';
 import { useJourney } from '../../lib/useJourney';
+import { useSession } from '../../state/session';
 import { Button, Card, Empty, ErrorBox, Modal, Tabs, inputCls, useToast } from '../../components/ui';
 import { MaturityBar } from '../../components/charts';
 import RoomAnalysis, { useAnalysis } from './RoomAnalysis';
@@ -73,6 +74,7 @@ function ClientProgress() {
 
 function IssueBoard() {
   const { diag, refresh } = useRoom();
+  const { profile } = useSession();
   const qc = useQueryClient();
   const toast = useToast();
   const an = useAnalysis(diag.id);
@@ -88,9 +90,16 @@ function IssueBoard() {
 
   const sections = rep.data?.sections;
   const keyTitles = new Set((sections?.key_issues ?? []).map((x) => x.title));
+  // 핵심 이슈 + 전체 이슈를 제목으로 합친다. 근거가 한쪽에만 있으면 그쪽 근거를 쓴다
   const issues = useMemo(() => {
-    const base = sections?.issues?.length ? sections.issues : sections?.key_issues ?? [];
-    return [...base].sort((a, b) => srcCount(b) - srcCount(a) || (b.severity ?? 0) - (a.severity ?? 0));
+    const keys = sections?.key_issues ?? [];
+    const all = sections?.issues ?? [];
+    const byTitle = new Map<string, ReportIssue>();
+    [...keys, ...all].forEach((x) => {
+      const prev = byTitle.get(x.title);
+      byTitle.set(x.title, prev ? { ...x, ...prev, evidence: prev.evidence?.length ? prev.evidence : x.evidence, review: prev.review ?? x.review, hcg_note: prev.hcg_note ?? x.hcg_note } : x);
+    });
+    return [...byTitle.values()].sort((a, b) => srcCount(b) - srcCount(a) || (b.severity ?? 0) - (a.severity ?? 0));
   }, [sections]);
   const cur = issues[sel];
   useEffect(() => { setNote(cur?.hcg_note ?? ''); }, [cur?.title]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -114,15 +123,16 @@ function IssueBoard() {
     if (error) setErr(error);
     await qc.invalidateQueries({ queryKey: ['report', diag.id] });
   };
+  const reviewer = profile?.full_name || profile?.email?.split('@')[0] || 'HCG';
   const decide = async (review: 'confirmed' | 'hold') => {
     if (!cur) return;
-    await save((x) => ({ ...x, review, hcg_note: note.trim() || undefined }), (x) => x.title === cur.title);
+    await save((x) => ({ ...x, review, hcg_note: note.trim() || undefined, reviewed_at: new Date().toISOString(), reviewed_by: reviewer }), (x) => x.title === cur.title);
     const nextIdx = issues.findIndex((x, i) => i > sel && !x.review);
     if (nextIdx >= 0) setSel(nextIdx);
   };
   const addIssue = async () => {
     if (!nw.title.trim()) return;
-    await save((x) => x, () => false, { title: nw.title.trim(), domain_id: '', finding: nw.finding.trim(), evidence: [], certainty: '확실', severity: 3, impact: 3, review: 'confirmed', hcg_note: undefined });
+    await save((x) => x, () => false, { title: nw.title.trim(), domain_id: '', finding: nw.finding.trim(), evidence: [], certainty: '확실', severity: 3, impact: 3, review: 'confirmed', hcg_note: undefined, origin: 'hcg', reviewed_at: new Date().toISOString(), reviewed_by: reviewer });
     setAdding(false); setNw({ title: '', finding: '' });
   };
   const publish = async () => {
@@ -170,7 +180,7 @@ function IssueBoard() {
             return (
               <button key={x.title + i} onClick={() => setSel(i)} className={cx('grid grid-cols-[minmax(0,1fr)_100px_52px] gap-2 items-center px-4 py-3 border-b border-slate-50 text-left text-[12.5px]', i === sel ? 'bg-violet-50/70 ring-1 ring-inset ring-violet-300' : 'hover:bg-slate-50')}>
                 <span className="flex items-center gap-2 min-w-0"><span className={cx('w-1.5 h-6 rounded-full shrink-0', (x.severity ?? 0) >= 4 ? 'bg-rose-500' : (x.severity ?? 0) >= 3 ? 'bg-amber-400' : 'bg-slate-300')} />
-                  <span className={cx('font-semibold truncate', x.review === 'hold' && 'line-through text-slate-400')}>{x.title}</span>{keyTitles.has(x.title) && <span className="text-[9.5px] font-bold text-rose-600 bg-rose-50 rounded px-1 shrink-0">KEY</span>}</span>
+                  <span className={cx('font-semibold truncate', x.review === 'hold' && 'line-through text-slate-400')}>{x.title}</span>{keyTitles.has(x.title) && <span className="text-[9.5px] font-bold text-rose-600 bg-rose-50 rounded px-1 shrink-0">KEY</span>}{x.origin === 'hcg' && <span className="text-[9.5px] font-bold text-amber-700 bg-amber-50 rounded px-1 shrink-0">직접</span>}</span>
                 <span className="flex gap-1">{SRC.map((s) => <span key={s.key} className={cx('w-5 h-5 rounded-md text-[9px] font-bold text-white flex items-center justify-center', srcs.has(s.key) ? s.chip : 'bg-slate-100')}>{srcs.has(s.key) ? s.label[0] : ''}</span>)}</span>
                 <span className={cx('text-[10.5px] font-semibold', x.review === 'confirmed' ? 'text-emerald-600' : x.review === 'hold' ? 'text-slate-400' : 'text-violet-600')}>{x.review === 'confirmed' ? '확정' : x.review === 'hold' ? '보류' : '대기'}</span>
               </button>
@@ -186,6 +196,13 @@ function IssueBoard() {
         {cur && (
           <div className="rounded-2xl bg-white ring-1 ring-violet-200 shadow-[0_20px_40px_-24px_rgba(124,58,237,.35)] flex flex-col overflow-hidden">
             <div className="px-4 py-3 border-b border-slate-100">
+              {/* 출처 표시 — 컨설턴트 전용 화면에서만 (고객 보고서에는 나오지 않음) */}
+              <div className="flex items-center justify-between gap-2 mb-2 text-[10.5px]">
+                {cur.origin === 'hcg'
+                  ? <span className="inline-flex items-center gap-1 font-semibold text-amber-800 bg-amber-50 ring-1 ring-amber-200 rounded-full px-2 py-0.5">컨설턴트 직접 추가</span>
+                  : <span className="inline-flex items-center gap-1 font-semibold text-violet-700 ring-1 ring-violet-200 rounded-full px-2 py-0.5"><Sparkles size={11} />AI 초안 · 이슈·근거·심각도</span>}
+                <ReviewStamp x={cur} />
+              </div>
               <div className="flex items-center gap-1.5 flex-wrap">
                 <span className={cx('text-[10px] font-bold rounded px-1.5 py-0.5', (cur.severity ?? 0) >= 4 ? 'text-rose-600 bg-rose-50' : 'text-amber-700 bg-amber-50')}>심각도 {cur.severity}/5</span>
                 <span className="text-[10px] font-bold text-violet-700 bg-violet-50 rounded px-1.5 py-0.5">근거 {srcCount(cur)}/4 일치</span>
@@ -196,6 +213,7 @@ function IssueBoard() {
               <p className="text-[12px] text-slate-600 mt-1 leading-relaxed">{cur.finding}</p>
             </div>
             <div className="p-4 grid sm:grid-cols-2 gap-2.5 text-[12px] content-start">
+              <div className="sm:col-span-2 -mb-1 text-[10.5px] text-slate-400 inline-flex items-center gap-1"><Sparkles size={11} className="text-violet-400" />AI가 수집 자료에서 찾은 근거 — 원문과 맞는지 확인해 주세요</div>
               {SRC.map((s) => {
                 const ev = (cur.evidence ?? []).filter((e) => e.source === s.key);
                 return (
@@ -206,7 +224,7 @@ function IssueBoard() {
                 );
               })}
               <div className="sm:col-span-2 rounded-xl bg-slate-50 ring-1 ring-slate-200 p-3">
-                <div className="text-[10.5px] font-bold text-slate-600">HCG 의견 <span className="font-normal text-slate-400">(보고서에 그대로 들어갑니다)</span></div>
+                <div className="text-[10.5px] font-bold text-slate-600">HCG 의견 · 컨설턴트 작성 <span className="font-normal text-slate-400">(보고서에 그대로 들어갑니다)</span></div>
                 <textarea value={note} onChange={(e) => setNote(e.target.value)} disabled={isPub} rows={3} placeholder="근거를 확인한 판단과 제안을 적어 주세요 (선택)" className="mt-1 w-full bg-transparent outline-none resize-none text-slate-700" />
               </div>
             </div>
@@ -266,4 +284,13 @@ function MaturityPanel() {
       </div>
     </Card>
   );
+}
+
+/** 검수 도장: 누가 언제 확정·보류했는지 */
+function ReviewStamp({ x }: { x: ReportIssue }) {
+  const when = x.reviewed_at ? `${new Date(x.reviewed_at).getMonth() + 1}.${new Date(x.reviewed_at).getDate()}` : '';
+  const who = [when, x.reviewed_by].filter(Boolean).join(' · ');
+  if (x.review === 'confirmed') return <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 bg-emerald-50 ring-1 ring-emerald-200 rounded-full px-2 py-0.5"><BadgeCheck size={11} />HCG 확정{who && ` · ${who}`}</span>;
+  if (x.review === 'hold') return <span className="inline-flex items-center gap-1 font-semibold text-slate-600 bg-slate-100 rounded-full px-2 py-0.5">HCG 보류{who && ` · ${who}`}</span>;
+  return <span className="inline-flex items-center gap-1 font-semibold text-amber-700 bg-amber-50 ring-1 ring-amber-200 rounded-full px-2 py-0.5">HCG 검수 대기</span>;
 }
