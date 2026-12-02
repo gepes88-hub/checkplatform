@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronDown, Copy, FileText, Loader2, Plus, Sparkles, Trash2, Upload, X } from 'lucide-react';
 import { supabase, q, fn } from '../../lib/supabase';
 import { cx, fmtDate, fmtTime } from '../../lib/format';
-import { TRACK_LABEL, type InterviewRecord, type RecordStatus, type RecordSummary, type Track } from '../../lib/types';
+import { TRACK_LABEL, type Domain, type InterviewRecord, type RecordStatus, type RecordSummary, type Track } from '../../lib/types';
 import { TRACK_CODE } from '../../lib/journey';
 import { useRecords, useInvites } from '../../lib/useJourney';
 import { useRoom } from '../../components/secure/SecureRoom';
@@ -228,6 +228,8 @@ function RecordPanel({ r, onChange, toast }: { r: InterviewRecord; onChange: () 
 }
 
 function SummaryView({ s, edit, onEdit }: { s: RecordSummary; edit: boolean; onEdit: (s: RecordSummary) => void }) {
+  const domains = useQuery({ queryKey: ['domains'], queryFn: () => q<Domain[]>(supabase.from('domains').select('*').order('sort')) });
+  const dname = (id: string) => domains.data?.find((d) => d.id === id)?.name ?? id;
   return (
     <div className="space-y-3">
       <div className="rounded-xl bg-gradient-to-br from-violet-50 to-fuchsia-50 ring-1 ring-violet-100 p-3">
@@ -239,7 +241,7 @@ function SummaryView({ s, edit, onEdit }: { s: RecordSummary; edit: boolean; onE
         <div className="space-y-1.5">
           {s.key_points.map((k, i) => (
             <div key={i} className="flex gap-2 items-start">
-              <span className="shrink-0 text-[10px] font-semibold bg-slate-100 rounded px-1.5 py-0.5 mono">{k.domain}</span>
+              <span className="shrink-0 text-[10px] font-semibold bg-slate-100 text-slate-600 rounded px-1.5 py-0.5">{dname(k.domain)}</span>
               {edit ? <input value={k.point} onChange={(e) => onEdit({ ...s, key_points: s.key_points.map((x, j) => (j === i ? { ...x, point: e.target.value } : x)) })} className="flex-1 min-w-0 border-b border-dashed border-slate-200 outline-none focus:border-indigo-400" />
                 : <span className="flex-1">{k.point}{k.quote && <span className="block text-[11px] text-slate-500 mt-0.5">“{k.quote}”</span>}</span>}
               <span className={cx('font-bold', TONE[k.tone ?? ''] ?? 'text-slate-400')}>{SIGN[k.tone ?? ''] ?? ''}</span>
