@@ -16,15 +16,10 @@ export function AppShell({ children, wide = false }: { children: ReactNode; wide
       <header className={wide ? 'shrink-0' : 'bg-white border-b border-slate-200'}>
         <div className={`${box} h-16 grid grid-cols-[1fr_auto_1fr] items-center gap-4`}>
           <Link to="/" className="justify-self-start"><Brand /></Link>
-          {/* 첫 화면(홈)에는 가운데 메뉴를 두지 않는다. 진행 중인 진단은 오른쪽 '내 진단 세션'으로 들어간다 */}
-          {wide ? <span /> : (
-            <nav className="flex items-center gap-7 text-[13.5px]">
-              <NavLink to="/" end className={tab}>진단</NavLink>
-              <NavLink to="/sessions" className={tab}>진단 세션</NavLink>
-            </nav>
-          )}
+          {/* 가운데 메뉴는 두지 않는다. 홈은 로고로, 진행 중인 진단은 오른쪽 '내 진단 세션'으로 들어간다 */}
+          <span />
           <div className="justify-self-end flex items-center gap-3 text-sm">
-            {wide && profile && <Link to="/sessions" className="text-slate-500 hover:text-slate-900 font-semibold">내 진단 세션</Link>}
+            {profile && <NavLink to="/sessions" className={tab}>내 진단 세션</NavLink>}
             {profile?.is_hcg && <Link to="/admin" className="inline-flex items-center gap-1.5 text-indigo-700 font-semibold"><ShieldCheck size={15} />HCG 콘솔</Link>}
             {profile && <span className="text-slate-500 hidden sm:inline">{profile.full_name ?? profile.email}</span>}
             {profile && (
