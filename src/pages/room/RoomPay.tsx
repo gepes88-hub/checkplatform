@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { BadgeCheck, Check, FileDown, Hourglass, MessageCircle } from 'lucide-react';
+import { BadgeCheck, Check, FileDown, Hourglass } from 'lucide-react';
 import { supabase, q } from '../../lib/supabase';
 import { cx, fmtTime } from '../../lib/format';
 import type { Module, Quote } from '../../lib/types';
@@ -17,7 +17,7 @@ const WEEKS: [string, [string, string][], string][] = [
 ];
 
 export default function RoomPay() {
-  const { diag, isHcg, refresh, openThread } = useRoom();
+  const { diag, isHcg, refresh } = useRoom();
   const toast = useToast();
   const [debrief, setDebrief] = useState(Boolean(diag.quote?.debrief));
   const [method, setMethod] = useState<'invoice' | 'card'>('invoice');
@@ -162,10 +162,7 @@ export default function RoomPay() {
             </div>
           )}
           {diag.pay_status === 'paid' && <Link to={`/room/${diag.id}`} className="mt-3.5 block text-center w-full text-[13px] font-bold text-white grad-btn rounded-xl py-3">진단실 홈으로</Link>}
-          <div className="mt-2 grid grid-cols-2 gap-1.5">
-            <button onClick={printQuote} disabled={!shown || shown.custom} className="text-[11.5px] font-semibold ring-1 ring-slate-200 rounded-lg py-2 inline-flex items-center justify-center gap-1 disabled:opacity-40"><FileDown size={13} />견적서 PDF</button>
-            <button onClick={openThread} className="text-[11.5px] font-semibold ring-1 ring-slate-200 rounded-lg py-2 inline-flex items-center justify-center gap-1"><MessageCircle size={13} />컨설턴트와 상담</button>
-          </div>
+          <button onClick={printQuote} disabled={!shown || shown.custom} className="mt-2 w-full text-[11.5px] font-semibold ring-1 ring-slate-200 rounded-lg py-2 inline-flex items-center justify-center gap-1 disabled:opacity-40"><FileDown size={13} />견적서 PDF</button>
         </div>
 
         {diag.pay_status !== 'paid' && (
