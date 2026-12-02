@@ -312,10 +312,10 @@ function PriorityMatrix({ tasks }: { tasks: { title: string; importance: number;
 
 /** AX Snapshot: 9개 차원의 수준(자료·인터뷰, 1~5) × 준비도(설문, 1~5) + 유형 + 활용 실태 */
 const AX_TYPES: Record<string, { name: string; desc: string; tone: string }> = {
-  lead: { name: '선도', desc: '수준과 준비도가 모두 높습니다. 확산 속도와 효과 측정에 집중할 단계입니다.', tone: 'bg-emerald-50 text-emerald-800 ring-emerald-200' },
-  lag: { name: '실행 지체', desc: '구성원은 준비됐는데 회사의 체계(가이드·업무 재설계·인사 연계)가 받쳐 주지 못합니다.', tone: 'bg-violet-50 text-violet-800 ring-violet-200' },
-  stall: { name: '확산 정체', desc: '도입은 앞섰는데 사람·문화가 따라오지 못합니다. 역량·변화 관리가 우선입니다.', tone: 'bg-amber-50 text-amber-800 ring-amber-200' },
-  early: { name: '초기', desc: '수준과 준비도 모두 낮습니다. 방향·오너·가이드부터 세우는 단계입니다.', tone: 'bg-slate-100 text-slate-700 ring-slate-200' },
+  lead: { name: '선도', desc: '수준과 준비도가 모두 높습니다. 이제 적용 범위를 넓히고 효과를 측정하는 데 집중하면 됩니다.', tone: 'bg-emerald-50 text-emerald-800 ring-emerald-200' },
+  lag: { name: '실행 지체', desc: '직원들은 AI를 쓸 준비가 됐지만, 회사의 사용 가이드·업무 재설계·인사제도 반영이 아직 갖춰지지 않았습니다.', tone: 'bg-violet-50 text-violet-800 ring-violet-200' },
+  stall: { name: '확산 정체', desc: '도구와 체계는 도입했지만 직원들이 잘 쓰지 않습니다. 교육과 변화 관리를 먼저 챙겨야 합니다.', tone: 'bg-amber-50 text-amber-800 ring-amber-200' },
+  early: { name: '초기', desc: '수준과 준비도가 모두 낮습니다. 방향과 책임자, 사용 가이드부터 정해야 합니다.', tone: 'bg-slate-100 text-slate-700 ring-slate-200' },
 };
 function AxSnapshot({ a, areaAvg, notes }: { a?: Analysis; areaAvg: { id: string; name: string; level: number | null }[]; notes?: { dims?: { id: string; comment: string }[]; priorities?: string[] } }) {
   const dims = areaAvg.map((x) => {

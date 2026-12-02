@@ -194,14 +194,14 @@ insert into public.checkpoints (id, module, area, text, why, sort) values
 on conflict (id) do update set module=excluded.module, area=excluded.area, text=excluded.text, why=excluded.why, sort=excluded.sort;
 
 insert into public.issue_library (id, module, domain_id, title, signals, root_causes, prescriptions, source) values
-('I55','ax','ax.strategy','AX 방향·오너 부재','"무엇을 바꿀지" 응답 낮음, 경영진 인터뷰마다 목표가 다름','AX 비전·KPI 미수립, 책임자 없음','AX 비전·목표 수립, 경영진 오너 지정, 효과 측정 체계','MITRE L1 · McKinsey Role model'),
-('I56','ax','ax.process','도구 도입에 멈춘 AX','AI 사용률은 높은데 업무 재설계 경험 낮음','도구부터 배포, 업무 단위 분석 없음','업무 단위 AI 적용 진단 → 재설계 과제 선정(Deploy→Reshape)','McKinsey Workflow redesign · Deloitte 84%'),
-('I57','ax','ax.gov','가이드 없는 활용·섀도 AI','미승인 도구 사용, 입력 금지 정보 인지 낮음','AI 사용 정책·책임 체계 없음','AI 사용 가이드·데이터 등급·결과 검증 책임 정의','MITRE Governance · Deloitte Agent governance'),
-('I58','ax','ax.talent','AI 활용 역량 양극화','부서·직급별 활용 편차 큼, 교육 기회 낮음','역량 체계·챔피언 부재','직무별 AI 리터러시 교육·챔피언 제도','Cisco Talent · MITRE Workforce'),
-('I59','ax','ax.hr','인사제도와 AX의 단절','AI로 성과를 내도 인정받지 못한다는 응답','평가·직무·채용 기준에 AI 미반영','평가 기준·역량 모델에 AI 활용 반영, 직무 재정의','McKinsey Performance management · Deloitte Job redesign'),
-('I60','ax','ax.culture','일자리 불안과 변화 저항','불안 응답 높음, 리더 지원 낮음','변화 관리·소통 부재','AX 소통 계획, 재배치·성장 경로 제시, 리더 코칭','BCG 10-20-70 · McKinsey Workforce'),
-('I61','ax','ax.data','쓸 수 있는 데이터·도구 부족','도구 제공·데이터 정비 응답 낮음','데이터 사일로·시스템 미연계','데이터 정비 우선순위, 사내 문서 검색형 AI 도입','Cisco Data · Infrastructure'),
-('I62','ax','ax.collab','노하우가 개인에 머묾','사례 공유 낮음, 부서 간 데이터 공유 어려움','공유 채널·인센티브 없음','프롬프트·사례 라이브러리, AX 커뮤니티','HCG 신규')
+('I55','ax','ax.strategy','AX 목표와 책임자가 정해지지 않음','"무엇을 바꿀지" 응답 낮음, 경영진 인터뷰마다 목표가 다름','AX 비전·KPI 미수립, 책임자 없음','AX 비전·목표 수립, 경영진 오너 지정, 효과 측정 체계','MITRE L1 · McKinsey Role model'),
+('I56','ax','ax.process','도구만 도입하고 업무 방식은 그대로임','AI 사용률은 높은데 업무 재설계 경험 낮음','도구부터 배포, 업무 단위 분석 없음','업무 단위 AI 적용 진단 → 재설계 과제 선정(Deploy→Reshape)','McKinsey Workflow redesign · Deloitte 84%'),
+('I57','ax','ax.gov','사용 기준 없이 개인 계정으로 AI를 씀(섀도 AI)','미승인 도구 사용, 입력 금지 정보 인지 낮음','AI 사용 정책·책임 체계 없음','AI 사용 가이드·데이터 등급·결과 검증 책임 정의','MITRE Governance · Deloitte Agent governance'),
+('I58','ax','ax.talent','부서·직급별 AI 활용 수준 차이가 큼','부서·직급별 활용 편차 큼, 교육 기회 낮음','역량 체계·챔피언 부재','직무별 AI 리터러시 교육·챔피언 제도','Cisco Talent · MITRE Workforce'),
+('I59','ax','ax.hr','AI 활용이 평가·직무·채용 기준에 반영되지 않음','AI로 성과를 내도 인정받지 못한다는 응답','평가·직무·채용 기준에 AI 미반영','평가 기준·역량 모델에 AI 활용 반영, 직무 재정의','McKinsey Performance management · Deloitte Job redesign'),
+('I60','ax','ax.culture','일자리 불안으로 AI 도입을 꺼림','불안 응답 높음, 리더 지원 낮음','변화 관리·소통 부재','AX 소통 계획, 재배치·성장 경로 제시, 리더 코칭','BCG 10-20-70 · McKinsey Workforce'),
+('I61','ax','ax.data','업무에 쓸 수 있는 AI 도구와 데이터가 부족함','도구 제공·데이터 정비 응답 낮음','데이터 사일로·시스템 미연계','데이터 정비 우선순위, 사내 문서 검색형 AI 도입','Cisco Data · Infrastructure'),
+('I62','ax','ax.collab','AI 활용 노하우가 개인·팀 안에서만 공유됨','사례 공유 낮음, 부서 간 데이터 공유 어려움','공유 채널·인센티브 없음','프롬프트·사례 라이브러리, AX 커뮤니티','HCG 신규')
 on conflict (id) do update set module=excluded.module, domain_id=excluded.domain_id, title=excluded.title, signals=excluded.signals, root_causes=excluded.root_causes, prescriptions=excluded.prescriptions, source=excluded.source;
 
 insert into public.doc_templates (id, module, category, title, note, sort) values

@@ -48,7 +48,7 @@ export default function SampleReport() {
         </div>
         <div className="px-7 pt-5 pb-3 border-b border-slate-100 flex items-end justify-between gap-4">
           <div><div className="text-[10.5px] mono text-slate-400">0{page + 1} · {TOC[page].toUpperCase()}</div>
-            <div className="text-[19px] font-bold mt-0.5">{page === 1 ? <>{p.iss[0]} — <span className="grad-text">{p.iss[1]}</span></> : TOC[page]}</div>
+            <div className="text-[19px] font-bold mt-0.5">{page === 1 ? <>{p.iss[0]}<span className="grad-text ml-2.5 text-[15px]">{p.iss[1]}</span></> : TOC[page]}</div>
             <div className="text-[12px] text-slate-500 mt-0.5">{title} 결과 · 근거 4종 교차 분석 · HCG 검수 완료</div></div>
           <div className="text-right text-[10.5px] text-slate-400 shrink-0">(주)샘플테크 · 직원 240명<br />설문 186명 · 인터뷰 9명 · 자료 13건</div>
         </div>
@@ -115,7 +115,7 @@ function Summary({ ms, p }: { ms: ShowcaseModule[]; p: ShowcaseModule }) {
         {issues.map((x, i) => (
           <div key={x.t} className="rounded-xl ring-1 ring-slate-200 p-3"><div className="flex items-center gap-2"><span className={cx('mono text-[11px] font-bold', i < 2 ? 'text-rose-500' : 'text-amber-500')}>0{i + 1}</span><b className="text-[13px]">{x.t}</b><span className="ml-auto"><EvChips on={x.ev} /></span></div><div className="text-[11.5px] text-slate-600 mt-1">{x.d}</div></div>
         ))}
-        <div className="rounded-xl bg-slate-900 text-white p-3.5"><div className="text-[10.5px] text-violet-300 font-semibold">HCG 제언</div><div className="text-[12.5px] mt-1 leading-relaxed">{p.iss[0]}의 근본 원인은 제도 설계에 있습니다. 운영 개선만으로는 바뀌지 않으므로, 아래 설계 질문에 답하는 것부터 시작하십시오. 3개월 안에 할 수 있는 Quick Win도 함께 제안합니다.</div></div>
+        <div className="rounded-xl bg-slate-900 text-white p-3.5"><div className="text-[10.5px] text-violet-300 font-semibold">HCG 제언</div><div className="text-[12.5px] mt-1 leading-relaxed">원인이 운영보다 제도 설계에 있어, 운영만 손봐서는 바뀌지 않습니다. 아래 설계 질문부터 정하고, 3개월 안에 할 수 있는 Quick Win을 함께 진행하시길 권합니다.</div></div>
       </div>
       <div className="flex flex-col gap-3">
         <div className="text-[12px] font-bold">핵심 지표 <span className="font-normal text-slate-400">현재 · 업종 평균</span></div>
@@ -160,7 +160,7 @@ function Maturity({ ms }: { ms: ShowcaseModule[] }) {
             </div>
           ))}
         </div>
-        <div className="rounded-xl bg-violet-50 ring-1 ring-violet-100 p-3 text-[12px] text-violet-900"><b>유형: 실행 지체</b> — 구성원 준비도는 평균 이상인데 AX 수준이 낮습니다. 사람보다 회사의 체계(가이드·업무 재설계·인사 연계)가 병목입니다.</div>
+        <div className="rounded-xl bg-violet-50 ring-1 ring-violet-100 p-3 text-[12px] text-violet-900"><b>유형: 실행 지체</b> · 직원들의 준비도는 평균 이상이지만 회사의 AX 수준은 낮습니다. 사용 가이드, 업무 재설계, 인사제도 반영이 갖춰지지 않은 것이 가장 큰 원인입니다.</div>
       </div>
     );
   }
