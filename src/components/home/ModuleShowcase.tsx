@@ -74,7 +74,7 @@ export function ModuleShowcase() {
         ) : (<>
         <div className="relative flex items-end justify-between px-4 pt-3 pb-1.5">
           <div className="min-w-0">
-            <div className="mono text-[11px] font-bold tracking-[.16em] grad-text">{isAx ? 'AX DIAGNOSIS · OPTION 4' : `MODULE ${String(cur + 1).padStart(2, '0')}`}</div>
+            <div className="mono text-[11px] font-bold tracking-[.16em] grad-text">{isAx ? 'AX DIAGNOSIS · OPTION 3' : `MODULE ${String(cur + 1).padStart(2, '0')}`}</div>
             <h2 className="text-[21px] font-extrabold tracking-tight mt-0.5 flex items-baseline gap-2.5 min-w-0">{m.n}<small className="text-[13px] font-semibold text-slate-500 truncate">{m.d}</small></h2>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">

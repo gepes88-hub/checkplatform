@@ -9,8 +9,8 @@ type Opt = 1 | 2 | 3 | 4;
 const OPTIONS: { id: Opt; title: string; tag: string; icon: ReactNode; desc: string; cta: string; to: string }[] = [
   { id: 1, title: 'HR 헬스체크', tag: '약 3주', icon: <Stethoscope size={18} />, desc: '인사제도 전반을 넓게 점검합니다. 어디가 아픈지 모를 때. 결과에서 깊게 볼 모듈을 추천합니다.', cta: 'HR 헬스체크 시작', to: '/new?kind=health' },
   { id: 2, title: '모듈 딥진단', tag: '약 2주', icon: <ClipboardList size={18} />, desc: '고민이 분명할 때, 해당 영역만 골라 깊게 진단합니다.', cta: '모듈 고르고 시작', to: '/new?kind=module' },
-  { id: 3, title: '셀프 체크', tag: '5분 · 무료', icon: <Gauge size={18} />, desc: '무엇을 진단할지 모를 때. 몇 가지 질문에 답하면 진단 방식과 먼저 볼 모듈을 추천합니다.', cta: '셀프 체크 시작', to: '/self-check' },
-  { id: 4, title: 'AX 진단', tag: '약 3주', icon: <Bot size={18} />, desc: 'AI 전환이 어디까지 왔는지. 전략·거버넌스·업무·데이터·인재·인사·문화 등 9개 차원의 수준과 준비도를 봅니다.', cta: 'AX 진단 시작', to: '/new?kind=ax' },
+  { id: 3, title: 'AX 진단', tag: '약 3주', icon: <Bot size={18} />, desc: 'AI 전환이 어디까지 왔는지. 전략·거버넌스·업무·데이터·인재·인사·문화 등 9개 차원의 수준과 준비도를 봅니다.', cta: 'AX 진단 시작', to: '/new?kind=ax' },
+  { id: 4, title: '셀프 체크', tag: '5분 · 무료', icon: <Gauge size={18} />, desc: '무엇을 진단할지 모를 때. 몇 가지 질문에 답하면 진단 방식과 먼저 볼 모듈을 추천합니다.', cta: '셀프 체크 시작', to: '/self-check' },
 ];
 
 export default function Home() {
@@ -35,8 +35,8 @@ export default function Home() {
                     <span className={`w-[18px] h-[18px] rounded-full shrink-0 ${on ? 'border-[5.5px] border-blue-600' : 'border-[1.5px] border-slate-300'}`} />
                   </div>
                   <div className={`flex items-center gap-2.5 ${on ? 'mt-2' : 'mt-1.5'}`}>
-                    <span className={`w-[34px] h-[34px] rounded-[10px] grid place-items-center ${o.id === 4 ? 'bg-violet-50 text-violet-600' : 'bg-blue-50 text-blue-600'}`}>{o.icon}</span>
-                    <span className="text-[16.5px] font-extrabold">{o.title}</span>{o.id === 4 && <span className="text-[9.5px] font-extrabold text-violet-600 bg-violet-100 rounded px-1.5 py-0.5">NEW</span>}
+                    <span className={`w-[34px] h-[34px] rounded-[10px] grid place-items-center ${o.id === 3 ? 'bg-violet-50 text-violet-600' : 'bg-blue-50 text-blue-600'}`}>{o.icon}</span>
+                    <span className="text-[16.5px] font-extrabold">{o.title}</span>{o.id === 3 && <span className="text-[9.5px] font-extrabold text-violet-600 bg-violet-100 rounded px-1.5 py-0.5">NEW</span>}
                   </div>
                   <p className={`text-[12.5px] text-slate-500 mt-1.5 leading-relaxed ${on ? '' : 'hidden [@media(min-height:860px)]:block line-clamp-1'}`}>{o.desc}</p>
                   {o.id === 2 && on && (
