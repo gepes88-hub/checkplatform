@@ -21,6 +21,7 @@ const QUESTIONS: Record<string, string[]> = {
   M9: ['핵심인재를 누가, 무엇으로 선발할 것인가', '핵심인재 처우를 얼마나 차별화할 것인가', '핵심 직책 승계 후보를 어떻게 정할 것인가'],
 };
 const TOC = ['진단 개요', 'Executive Summary', '성숙도', '핵심 이슈 상세', '근본 원인', '개선 방향 · 설계 질문', '실행 로드맵'];
+const PARTS: [string, string, number, number][] = [['PART 1 · 진단 결과', '무엇이 문제인가', 0, 5], ['PART 2 · 개선 방향', '무엇을 바꿀 것인가', 5, 7]];
 
 export default function SampleReport() {
   const { diag } = useRoom();
@@ -35,10 +36,16 @@ export default function SampleReport() {
       <aside className="flex flex-col gap-1.5">
         <div className="text-[11px] font-semibold text-fuchsia-600 tracking-wide">STEP 7 · 보고서 · 샘플</div>
         <div className="text-[11.5px] text-slate-500 mb-1">가상 기업 (주)샘플테크 · {title}</div>
-        {TOC.map((t, i) => (
-          <button key={t} onClick={() => setPage(i)} className={cx('rounded-xl px-3 py-2.5 text-[12px] flex items-center gap-2 text-left', i === page ? 'bg-white ring-1 ring-violet-300 font-bold' : 'text-slate-600 hover:bg-white/70')}>
-            <span className="mono text-[10.5px] text-slate-400">0{i + 1}</span>{t}
-          </button>
+        {/* 보고서는 1부(진단 결과)와 2부(개선 방향)로 나뉜다 */}
+        {PARTS.map(([label, sub, from, to]) => (
+          <div key={label} className="mt-1.5">
+            <div className="px-1 pb-1"><div className="text-[10.5px] font-bold text-violet-600 mono">{label}</div><div className="text-[11px] text-slate-500">{sub}</div></div>
+            {TOC.slice(from, to).map((t, k) => { const i = from + k; return (
+              <button key={t} onClick={() => setPage(i)} className={cx('w-full rounded-xl px-3 py-2.5 text-[12px] flex items-center gap-2 text-left', i === page ? 'bg-white ring-1 ring-violet-300 font-bold' : 'text-slate-600 hover:bg-white/70')}>
+                <span className="mono text-[10.5px] text-slate-400">0{i + 1}</span>{t}
+              </button>
+            ); })}
+          </div>
         ))}
       </aside>
 
@@ -47,7 +54,7 @@ export default function SampleReport() {
           {Array.from({ length: 8 }).flatMap((_, r) => Array.from({ length: 4 }).map((__, c) => <span key={`${r}-${c}`} style={{ left: `${c * 30 - 6 + (r % 2) * 14}%`, top: `${r * 14}%` }}>SAMPLE · 가상 기업 예시</span>))}
         </div>
         <div className="px-7 pt-5 pb-3 border-b border-slate-100 flex items-end justify-between gap-4">
-          <div><div className="text-[10.5px] mono text-slate-400">0{page + 1} · {TOC[page].toUpperCase()}</div>
+          <div><div className="text-[10.5px] mono text-slate-400">{page < 5 ? 'PART 1 · 진단 결과' : 'PART 2 · 개선 방향'} · 0{page + 1} {TOC[page].toUpperCase()}</div>
             <div className="text-[19px] font-bold mt-0.5">{page === 1 ? <>{p.iss[0]}<span className="grad-text ml-2.5 text-[15px]">{p.iss[1]}</span></> : TOC[page]}</div>
             <div className="text-[12px] text-slate-500 mt-0.5">{title} 결과 · 근거 4종 교차 분석 · HCG 검수 완료</div></div>
           <div className="text-right text-[10.5px] text-slate-400 shrink-0">(주)샘플테크 · 직원 240명<br />설문 186명 · 인터뷰 9명 · 자료 13건</div>
@@ -115,7 +122,6 @@ function Summary({ ms, p }: { ms: ShowcaseModule[]; p: ShowcaseModule }) {
         {issues.map((x, i) => (
           <div key={x.t} className="rounded-xl ring-1 ring-slate-200 p-3"><div className="flex items-center gap-2"><span className={cx('mono text-[11px] font-bold', i < 2 ? 'text-rose-500' : 'text-amber-500')}>0{i + 1}</span><b className="text-[13px]">{x.t}</b><span className="ml-auto"><EvChips on={x.ev} /></span></div><div className="text-[11.5px] text-slate-600 mt-1">{x.d}</div></div>
         ))}
-        <div className="rounded-xl bg-slate-900 text-white p-3.5"><div className="text-[10.5px] text-violet-300 font-semibold">HCG 제언</div><div className="text-[12.5px] mt-1 leading-relaxed">원인이 운영보다 제도 설계에 있어, 운영만 손봐서는 바뀌지 않습니다. 아래 설계 질문부터 정하고, 3개월 안에 할 수 있는 Quick Win을 함께 진행하시길 권합니다.</div></div>
       </div>
       <div className="flex flex-col gap-3">
         <div className="text-[12px] font-bold">핵심 지표 <span className="font-normal text-slate-400">현재 · 업종 평균</span></div>
@@ -204,6 +210,7 @@ function Roots({ ms }: { ms: ShowcaseModule[] }) {
 function Design({ ms }: { ms: ShowcaseModule[] }) {
   return (
     <div className="space-y-4 text-[12.5px]">
+      <div className="rounded-xl bg-slate-900 text-white p-3.5"><div className="text-[10.5px] text-violet-300 font-semibold">HCG 제언</div><div className="text-[12.5px] mt-1 leading-relaxed">원인이 운영보다 제도 설계에 있어, 운영만 손봐서는 바뀌지 않습니다. 아래 설계 질문부터 정하고, 3개월 안에 할 수 있는 Quick Win을 함께 진행하시길 권합니다.</div></div>
       <p className="text-slate-600">진단으로 드러난 원인을 고치려면 경영진이 결정해야 할 설계 질문입니다. HCG Design Library의 설계 요소와 대안으로 연결됩니다.</p>
       {ms.map((m) => (
         <div key={m.id} className="rounded-xl ring-1 ring-slate-200 p-4"><div className="font-bold">{m.n}</div>

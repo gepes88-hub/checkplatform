@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, BadgeCheck, FileText, Printer, RotateCw, ShieldCheck, Sparkles } from 'lucide-react';
 import { supabase, q, fn } from '../../lib/supabase';
@@ -36,6 +37,9 @@ function RealReport() {
   const scores = useQuery({ queryKey: ['mat', diag.id], queryFn: () => q<MaturityScore[]>(supabase.from('maturity_scores').select('*').eq('diagnosis_id', diag.id)) });
   const domName = (id: string) => domains.data?.find((d) => d.id === id)?.name ?? id;
   const live = useDiagIssues(diag.id, isHcg);
+  const [sp, setSp] = useSearchParams();
+  const part: 'diag' | 'dir' = sp.get('part') === 'direction' ? 'dir' : 'diag';
+  const setPart = (p: 'diag' | 'dir') => setSp(p === 'dir' ? { part: 'direction' } : {}, { replace: true });
 
   const generate = async () => {
     setBusy('gen'); setErr(null);
@@ -101,7 +105,10 @@ function RealReport() {
         <ErrorBox error={err} />
         {r.status === 'draft' && <div className="mb-4 rounded-xl bg-violet-50 text-violet-900 text-sm px-4 py-3">HCG 검수용 초안입니다. 내용을 확인한 뒤 발행하면 고객사가 볼 수 있습니다.</div>}
 
-        <div className="space-y-5">
+        <PartTabs part={part} onChange={setPart} />
+
+        {/* ===== 1부 · 진단 결과: 무엇이 문제인가 ===== */}
+        <div className={cx('space-y-5', part !== 'diag' && 'hidden print:block')}>
           {/* 1. 경영진 요약 */}
           <Card className="p-6">
             <div className="text-xs tracking-[0.18em] text-indigo-600 font-semibold">EXECUTIVE SUMMARY</div>
@@ -181,44 +188,6 @@ function RealReport() {
             </Card>
           </div>
 
-          {/* 5. 개선 방향 · 과제 */}
-          <Card>
-            <CardHead title="개선 방향과 과제" right={<span>● Quick Win(3개월 내)</span>} />
-            <div className="p-5 grid lg:grid-cols-[1fr_17rem] gap-6">
-              <div className="space-y-5">
-                {(s?.directions ?? []).map((d, i) => (
-                  <div key={i}>
-                    <div className="font-semibold">{i + 1}. {d.title}</div>
-                    <p className="text-sm text-slate-500 mt-0.5">{d.why}</p>
-                    <ul className="mt-2 space-y-1.5">
-                      {d.tasks.map((t, j) => (
-                        <li key={j} className="text-sm flex gap-2"><span className={cx('mt-1.5 w-2 h-2 rounded-full shrink-0', t.quick_win ? 'bg-emerald-500' : 'bg-slate-300')} /><span><b>{t.title}</b> — <span className="text-slate-600">{t.desc}</span></span></li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-              <PriorityMatrix tasks={(s?.directions ?? []).flatMap((d) => d.tasks)} />
-            </div>
-          </Card>
-
-          {/* 6. 처방 */}
-          <div className="grid lg:grid-cols-2 gap-5">
-            <Card>
-              <CardHead title="추천 다음 단계" />
-              <ul className="p-5 space-y-3">
-                {(s?.recommended_modules ?? []).map((m) => (
-                  <li key={m.module_id} className="text-sm"><Pill tone="indigo">{mods.data?.find((x) => x.id === m.module_id)?.name ?? m.module_id} 딥진단</Pill><p className="text-slate-600 mt-1.5">{m.reason}</p></li>
-                ))}
-                <li className="text-xs text-slate-500 pt-2 border-t border-slate-100">진단비는 HCG 설계 컨설팅 계약 시 전액 차감됩니다.</li>
-              </ul>
-            </Card>
-            <Card>
-              <CardHead title="경영진이 결정해야 할 설계 질문" />
-              <ol className="p-5 space-y-2 text-sm list-decimal list-inside">{(s?.design_questions ?? []).map((x, i) => <li key={i}>{x}</li>)}</ol>
-            </Card>
-          </div>
-
           {/* 7. 전체 이슈 · 인터뷰 · 주관식 */}
           <Card>
             <CardHead title={`이슈 전체 ${tree.all.length}`} right={<span>핵심 이슈별 세부 이슈 · 기타 이슈</span>} />
@@ -267,6 +236,58 @@ function RealReport() {
           </div>
 
           {!!s?.caveats?.length && <div className="text-xs text-slate-500 rounded-xl border border-slate-200 bg-white p-4">해석 시 유의: {s.caveats.join(' · ')}</div>}
+          <button onClick={() => { setPart('dir'); window.scrollTo({ top: 0 }); }} className="no-print w-full rounded-2xl bg-slate-900 text-white px-5 py-4 text-left hover:bg-slate-800 flex items-center justify-between">
+            <span><span className="block text-[11px] text-violet-300 font-semibold tracking-wide">PART 2</span><span className="font-bold">개선 방향 보기 · 무엇을 바꿀 것인가</span></span><ArrowRight size={18} />
+          </button>
+        </div>
+
+        {/* ===== 2부 · 개선 방향: 무엇을 바꿀 것인가 ===== */}
+        <div className={cx('space-y-5', part !== 'dir' && 'hidden print:block', 'print:mt-8')}>
+          <div className="hidden print:block text-lg font-bold">2부 · 개선 방향</div>
+          {isAx && !!s?.ax?.priorities?.length && (
+            <div className="rounded-2xl p-5 bg-slate-900 text-white">
+              <div className="text-[11px] text-violet-300 font-semibold mb-2">AX 우선 과제</div>
+              <ol className="space-y-1.5 list-decimal list-inside">{s.ax.priorities.map((x) => <li key={x}>{x}</li>)}</ol>
+            </div>
+          )}
+          {/* To-be 방향 · 과제 */}
+          <Card>
+            <CardHead title="To-be 방향과 개선 과제" right={<span>● Quick Win(3개월 내)</span>} />
+            <div className="p-5 grid lg:grid-cols-[1fr_17rem] gap-6">
+              <div className="space-y-5">
+                {(s?.directions ?? []).map((d, i) => (
+                  <div key={i}>
+                    <div className="font-semibold">{i + 1}. {d.title}</div>
+                    <p className="text-sm text-slate-500 mt-0.5">{d.why}</p>
+                    <ul className="mt-2 space-y-1.5">
+                      {d.tasks.map((t, j) => (
+                        <li key={j} className="text-sm flex gap-2"><span className={cx('mt-1.5 w-2 h-2 rounded-full shrink-0', t.quick_win ? 'bg-emerald-500' : 'bg-slate-300')} /><span><b>{t.title}</b> — <span className="text-slate-600">{t.desc}</span></span></li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+              <PriorityMatrix tasks={(s?.directions ?? []).flatMap((d) => d.tasks)} />
+            </div>
+          </Card>
+
+          {/* 설계 질문 · 다음 단계 */}
+          <div className="grid lg:grid-cols-2 gap-5">
+            <Card>
+              <CardHead title="추천 다음 단계" />
+              <ul className="p-5 space-y-3">
+                {(s?.recommended_modules ?? []).map((m) => (
+                  <li key={m.module_id} className="text-sm"><Pill tone="indigo">{mods.data?.find((x) => x.id === m.module_id)?.name ?? m.module_id} 딥진단</Pill><p className="text-slate-600 mt-1.5">{m.reason}</p></li>
+                ))}
+                <li className="text-xs text-slate-500 pt-2 border-t border-slate-100">진단비는 HCG 설계 컨설팅 계약 시 전액 차감됩니다.</li>
+              </ul>
+            </Card>
+            <Card>
+              <CardHead title="경영진이 결정해야 할 설계 질문" />
+              <ol className="p-5 space-y-2 text-sm list-decimal list-inside">{(s?.design_questions ?? []).map((x, i) => <li key={i}>{x}</li>)}</ol>
+            </Card>
+          </div>
+
         </div>
       </div>
     </div>
@@ -361,9 +382,27 @@ function AxSnapshot({ a, areaAvg, notes }: { a?: Analysis; areaAvg: { id: string
             <div className="rounded-xl bg-slate-50 p-3"><div className="text-[11px] text-slate-500">일자리 불안</div><div className="text-lg font-bold num">{anxious == null ? '-' : `${Math.round(anxious)}%`}</div></div>
           </div>
           {barrier && <div className="rounded-xl border border-slate-200 p-3"><div className="text-xs font-semibold text-slate-500 mb-1.5">AI 활용을 막는 것 (복수 선택)</div>{barrier.ranks.slice(0, 4).map((r) => <div key={r.label} className="flex items-center gap-2 text-xs py-0.5"><span className="w-28 truncate">{r.label}</span><div className="flex-1 h-1.5 rounded bg-slate-100"><div className="h-full rounded bg-rose-400" style={{ width: `${r.pct}%` }} /></div><span className="num w-9 text-right">{Math.round(r.pct)}%</span></div>)}</div>}
-          {!!notes?.priorities?.length && <div className="rounded-xl bg-slate-900 text-white p-3"><div className="text-[11px] text-violet-300 font-semibold mb-1">AX 우선 과제</div><ol className="text-sm space-y-1 list-decimal list-inside">{notes.priorities.map((x) => <li key={x}>{x}</li>)}</ol></div>}
         </div>
       </div>
     </Card>
+  );
+}
+
+/** 보고서 1부(진단 결과)와 2부(개선 방향)를 나누는 탭 */
+function PartTabs({ part, onChange }: { part: 'diag' | 'dir'; onChange: (p: 'diag' | 'dir') => void }) {
+  const items: ['diag' | 'dir', string, string, string][] = [
+    ['diag', 'PART 1', '진단 결과', '무엇이 문제인가 · 핵심 이슈와 근거, 근본 원인'],
+    ['dir', 'PART 2', '개선 방향', '무엇을 바꿀 것인가 · To-be 방향, 과제, 설계 질문'],
+  ];
+  return (
+    <div className="no-print mb-5 grid sm:grid-cols-2 gap-2">
+      {items.map(([k, no, label, sub]) => (
+        <button key={k} onClick={() => onChange(k)} className={cx('rounded-2xl px-5 py-3.5 text-left ring-1 transition', part === k ? 'bg-white ring-indigo-300 shadow-[0_14px_30px_-20px_rgba(79,70,229,.6)]' : 'bg-white/60 ring-slate-200 hover:bg-white')}>
+          <span className={cx('block text-[10.5px] font-bold tracking-wide mono', part === k ? 'text-indigo-600' : 'text-slate-400')}>{no}</span>
+          <span className="block text-[16px] font-bold">{label}</span>
+          <span className="block text-[12px] text-slate-500 mt-0.5">{sub}</span>
+        </button>
+      ))}
+    </div>
   );
 }
