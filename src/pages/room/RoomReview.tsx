@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { BadgeCheck, Eye, EyeOff, FileUp, Layers, ListTree, Lock, Paperclip, Plus, RotateCw, Send, ShieldCheck, Undo2 } from 'lucide-react';
+import { BadgeCheck, Eye, EyeOff, FileUp, Layers, ListTree, Lock, Paperclip, Plus, Send, ShieldCheck, Undo2 } from 'lucide-react';
 import { supabase, q, fn } from '../../lib/supabase';
 import { cx, fmtTime } from '../../lib/format';
 import type { DiagIssue, Doc, Domain, IssueTopic, MaturityArea, MaturityScore, Report } from '../../lib/types';
