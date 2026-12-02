@@ -17,7 +17,8 @@ serve(async (req) => {
   const { data: doc } = await admin.from('documents').select('*').eq('id', document_id).maybeSingle();
   if (!doc) throw new HttpError(404, 'NOT_FOUND');
   await assertDiag(caller, doc.diagnosis_id);
-  const { data: d } = await admin.from('diagnoses').select('modules').eq('id', doc.diagnosis_id).single();
+  const { data: d } = await admin.from('diagnoses').select('kind, modules').eq('id', doc.diagnosis_id).single();
+  const ax = d?.kind === 'ax';
 
   await admin.from('documents').update({ status: 'extracting', error: null }).eq('id', doc.id);
   try {
@@ -36,16 +37,16 @@ serve(async (req) => {
     }
 
     const mods = ['core', ...((d?.modules as string[]) ?? [])];
-    const { data: areas } = await admin.from('maturity_areas').select('id, name, elements, levels').order('sort');
+    const { data: areas } = await admin.from('maturity_areas').select('id, name, elements, levels').eq('scope', ax ? 'ax' : 'hr').order('sort');
     const { data: cps } = await admin.from('checkpoints').select('id, area, text').in('module', mods).order('sort');
-    const r = await callClaude({ model: MODEL_SMART, maxTokens: 6000, system: docSystem({ areas: areas ?? [], checkpoints: cps ?? [] }), content, timeoutMs: 140000 });
+    const r = await callClaude({ model: MODEL_SMART, maxTokens: 6000, system: docSystem({ areas: areas ?? [], checkpoints: cps ?? [], ax }), content, timeoutMs: 140000 });
     await ledger(doc.diagnosis_id, 'doc-extract', r);
     const out = parseJson<Out>(r.text);
 
     // Maturity 판정 저장 (같은 요소는 최신 문서 판정으로 덮어씀)
     const valid = new Map((areas ?? []).map((a) => [a.id, a.elements as string[]]));
     const rows = (out.maturity ?? [])
-      .filter((m) => valid.get(m.area)?.includes(m.element) && m.level >= 1 && m.level <= 4)
+      .filter((m) => valid.get(m.area)?.includes(m.element) && m.level >= 1 && m.level <= (ax ? 5 : 4))
       .map((m) => ({ diagnosis_id: doc.diagnosis_id, area_id: m.area, element: m.element, level: Math.round(m.level * 2) / 2, evidence: `${doc.name}: ${m.evidence}`.slice(0, 600), source: doc.id }));
     if (rows.length) await admin.from('maturity_scores').upsert(rows);
 

@@ -18,6 +18,17 @@ S.radar=d=>{const cx=260,cy=140,R=95,n=d.length;let s='';[.25,.5,.75,1].forEach(
  s+=poly(2,'#7c3aed','none',true)+poly(1,'#2563eb','rgba(37,99,235,.15)');
  d.forEach((x,i)=>{const a=(-90+i*360/n)*Math.PI/180;s+=T(cx+(R+22)*Math.cos(a),cy+(R+16)*Math.sin(a)+4,x[0],`text-anchor="middle" font-size="11" font-weight="800" fill="${x[1]<55?'#e11d48':'#334155'}"`)});
  return s+T(30,30,'━ 우리 리더',`font-size="11" font-weight="800" fill="#2563eb"`)+T(30,48,'┅ 업계 상위 25%',`font-size="11" font-weight="800" fill="#7c3aed"`)};
+S.ax=d=>{const cx=150,cy=142,R=92,n=d.length;let s='';[1,2,3,4,5].forEach(l=>s+=`<polygon points="${d.map((_,i)=>{const a=(-90+i*360/n)*Math.PI/180;return(cx+R*l/5*Math.cos(a))+','+(cy+R*l/5*Math.sin(a))}).join(' ')}" fill="none" stroke="${l==3?'#e9d5ff':'#e2e8f0'}" ${l==3?'stroke-dasharray="4 4"':''}/>`);
+ const poly=(k,c,f,dash)=>`<polygon points="${d.map((x,i)=>{const a=(-90+i*360/n)*Math.PI/180;return(cx+R*x[k]/5*Math.cos(a))+','+(cy+R*x[k]/5*Math.sin(a))}).join(' ')}" fill="${f}" stroke="${c}" stroke-width="2" ${dash?'stroke-dasharray="4 3"':''}/>`;
+ s+=poly(2,'#a855f7','rgba(168,85,247,.08)',true)+poly(1,'#2563eb','rgba(37,99,235,.16)');
+ d.forEach((x,i)=>{const a=(-90+i*360/n)*Math.PI/180,tx=cx+(R+12)*Math.cos(a),ty=cy+(R+10)*Math.sin(a)+4,anc=Math.abs(Math.cos(a))<.25?'middle':Math.cos(a)>0?'start':'end';s+=T(tx,ty,x[0],`text-anchor="${anc}" font-size="10" font-weight="800" fill="${x[2]-x[1]>=1.3?'#7c3aed':'#334155'}"`)});
+ s+=T(8,18,'━ 수준 (자료·인터뷰)',`font-size="10.5" font-weight="800" fill="#2563eb"`)+T(8,34,'┅ 준비도 (설문)',`font-size="10.5" font-weight="800" fill="#a855f7"`);
+ const qx=330,qy=40,qw=170,qh=170,mx=d.reduce((a,x)=>a+x[1],0)/n,rd=d.reduce((a,x)=>a+x[2],0)/n;
+ const cells=[['실행 지체','준비 ↑ 수준 ↓','#f5f3ff'],['선도','준비 ↑ 수준 ↑','#ecfdf5'],['초기','준비 ↓ 수준 ↓','#f8fafc'],['확산 정체','준비 ↓ 수준 ↑','#fff7ed']];
+ cells.forEach(([a,b,c],i)=>{const x=qx+(i%2)*qw/2,y=qy+Math.floor(i/2)*qh/2;s+=`<rect x="${x+2}" y="${y+2}" width="${qw/2-4}" height="${qh/2-4}" rx="9" fill="${c}" stroke="#e2e8f0"/>`+T(x+qw/4,y+qh/4-2,a,`text-anchor="middle" font-size="11.5" font-weight="850" fill="#0f172a"`)+T(x+qw/4,y+qh/4+14,b,`text-anchor="middle" font-size="9.5" fill="#64748b"`)});
+ const px=qx+((mx-1)/4)*qw,py=qy+qh-((rd-1)/4)*qh;s+=`<circle cx="${px}" cy="${py}" r="13" fill="#7c3aed" opacity=".18"/><circle cx="${px}" cy="${py}" r="6" fill="#7c3aed" stroke="#fff" stroke-width="2"/>`+T(px+10,py-8,'우리 회사',`font-size="10.5" font-weight="850" fill="#6d28d9"`);
+ s+=T(qx+qw/2,qy+qh+16,'AX 수준 →',`text-anchor="middle" font-size="10.5" font-weight="800" fill="#475569"`)+T(qx-8,qy+qh/2,'준비도',`text-anchor="middle" font-size="10.5" font-weight="800" fill="#475569" transform="rotate(-90 ${qx-8} ${qy+qh/2})"`);
+ return s};
 S.grid=d=>{const fam=['경영지원','영업','생산','연구'],lv=['L1','L2','L3','L4'];const x0=110,y0=40,cw=90,rh=40;let s='';
  lv.forEach((l,j)=>s+=T(x0+j*cw+cw/2,y0-10,l,`text-anchor="middle" font-size="11" font-weight="800" fill="#475569"`));
  fam.forEach((f,i)=>{s+=T(x0-10,y0+i*rh+rh/2+4,f,`text-anchor="end" font-size="11" font-weight="800" fill="#334155"`);lv.forEach((l,j)=>{const v=d[i][j];const c=v==2?'#eef2ff':v==1?'#fef3c7':'#fff';s+=`<rect x="${x0+j*cw+3}" y="${y0+i*rh+3}" width="${cw-6}" height="${rh-6}" rx="7" fill="${c}" stroke="${v==0?'#fb7185':'#e2e8f0'}" ${v==0?'stroke-dasharray="3 3"':''}/>`+T(x0+j*cw+cw/2,y0+i*rh+rh/2+4,v==2?'정의됨':v==1?'일부':'없음',`text-anchor="middle" font-size="10.5" font-weight="700" fill="${v==0?'#e11d48':v==1?'#b45309':'#4f46e5'}"`)})});

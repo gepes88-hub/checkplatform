@@ -44,7 +44,7 @@ export default function RoomReview() {
           <div className="text-[11px] font-semibold text-violet-600 tracking-wide">STEP 5 · 교차 분석 · HCG 검수</div>
           <h1 className="text-[22px] font-bold mt-0.5">{published ? '검수가 끝나 보고서가 공개되었습니다' : '근거가 겹치는 이슈부터 확정합니다'}</h1>
         </div>
-        <Tabs value={tab} onChange={setTab} items={[{ id: 'issues', label: '이슈 검수' }, { id: 'survey', label: '설문 통계' }, { id: 'maturity', label: '제도 성숙도' }]} />
+        <Tabs value={tab} onChange={setTab} items={[{ id: 'issues', label: '이슈 검수' }, { id: 'survey', label: '설문 통계' }, { id: 'maturity', label: diag.kind === 'ax' ? 'AX 수준' : '제도 성숙도' }]} />
       </div>
       {tab === 'issues' && (isHcg ? <IssueBoard /> : <Card><Empty icon={<ShieldCheck size={18} />} title="검수가 끝났습니다" action={<Link to="../report" relative="path"><Button>보고서 보기</Button></Link>}>확정된 이슈는 보고서에서 근거와 함께 볼 수 있습니다.</Empty></Card>)}
       {tab === 'survey' && <RoomAnalysis />}
@@ -262,11 +262,15 @@ function IssueBoard() {
 }
 
 const LV_LABEL: Record<number, string> = { 1: '대응적', 2: '체계적', 3: '전략적', 4: '기민한' };
+const AX_LV: Record<number, string> = { 1: '탐색', 2: '시도', 3: '정착', 4: '확산', 5: '내재화' };
 
 function MaturityPanel() {
   const { diag, isHcg } = useRoom();
   const qc = useQueryClient();
-  const areas = useQuery({ queryKey: ['mat-areas'], queryFn: () => q<MaturityArea[]>(supabase.from('maturity_areas').select('*').order('sort')) });
+  const areasAll = useQuery({ queryKey: ['mat-areas'], queryFn: () => q<MaturityArea[]>(supabase.from('maturity_areas').select('*').order('sort')) });
+  const ax = diag.kind === 'ax';
+  const top = ax ? 5 : 4;
+  const areas = { data: (areasAll.data ?? []).filter((a) => (a.scope ?? 'hr') === (ax ? 'ax' : 'hr')) };
   const scores = useQuery({ queryKey: ['mat', diag.id], queryFn: () => q<MaturityScore[]>(supabase.from('maturity_scores').select('*').eq('diagnosis_id', diag.id)) });
   const scoreOf = (a: string, e: string) => (scores.data ?? []).find((s) => s.area_id === a && s.element === e);
   const setLevel = async (area: string, element: string, level: number) => {
@@ -275,20 +279,20 @@ function MaturityPanel() {
   };
   return (
     <Card className="p-5">
-      <div className="flex items-center justify-between mb-4"><div className="font-semibold">HR Maturity Level</div><span className="text-xs text-slate-500">자료 점검에서 AI가 판정 · {isHcg ? 'HCG가 조정' : 'HCG 확인'}</span></div>
-      <div className="grid grid-cols-4 gap-1 text-[10px] text-slate-500 mb-4 max-w-md">{[1, 2, 3, 4].map((l) => <div key={l}>Lv{l} {LV_LABEL[l]}</div>)}</div>
+      <div className="flex items-center justify-between mb-4"><div className="font-semibold">{ax ? 'AX 수준 (Maturity)' : 'HR Maturity Level'}</div><span className="text-xs text-slate-500">자료 점검에서 AI가 판정 · {isHcg ? 'HCG가 조정' : 'HCG 확인'}</span></div>
+      <div className={cx('grid gap-1 text-[10px] text-slate-500 mb-4 max-w-lg', ax ? 'grid-cols-5' : 'grid-cols-4')}>{Array.from({ length: top }, (_, i) => i + 1).map((l) => <div key={l}>Lv{l} {(ax ? AX_LV : LV_LABEL)[l]}</div>)}</div>
       <div className="grid lg:grid-cols-2 gap-x-8 gap-y-5">
         {(areas.data ?? []).map((a) => {
           const ls = a.elements.map((e) => scoreOf(a.id, e)?.level).filter((x): x is number => x != null);
           const avg = ls.length ? Math.round((ls.reduce((x, y) => x + Number(y), 0) / ls.length) * 10) / 10 : null;
           return (
             <div key={a.id}>
-              <div className="flex items-center gap-3 mb-1.5"><span className="font-semibold text-sm w-20">{a.name}</span><div className="flex-1"><MaturityBar level={avg} /></div></div>
+              <div className="flex items-center gap-3 mb-1.5"><span className="font-semibold text-sm w-20">{a.name}</span><div className="flex-1"><MaturityBar level={avg} max={top} /></div></div>
               <ul className="pl-2 space-y-1">{a.elements.map((e) => { const s = scoreOf(a.id, e); return (
                 <li key={e} className="grid grid-cols-[1fr_5rem] gap-2 items-center text-xs">
                   <span className={cx('truncate', s ? 'text-slate-700' : 'text-slate-400')} title={s?.evidence ?? '근거 없음'}>{e}</span>
                   {isHcg ? <select className="text-xs border border-slate-200 rounded px-1 py-0.5" value={s?.level ?? ''} onChange={(ev) => ev.target.value && setLevel(a.id, e, Number(ev.target.value))}>
-                    <option value="">-</option>{[1, 1.5, 2, 2.5, 3, 3.5, 4].map((l) => <option key={l} value={l}>Lv {l.toFixed(1)}</option>)}</select>
+                    <option value="">-</option>{(ax ? [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5] : [1, 1.5, 2, 2.5, 3, 3.5, 4]).map((l) => <option key={l} value={l}>Lv {l.toFixed(1)}</option>)}</select>
                     : <span className="text-right num">{s ? `Lv ${Number(s.level).toFixed(1)}` : '-'}</span>}
                 </li>); })}</ul>
             </div>

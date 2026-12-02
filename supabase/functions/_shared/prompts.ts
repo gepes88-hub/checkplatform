@@ -27,11 +27,12 @@ export const interviewSummary = (domainIds: string[]) => `당신은 HCG 조직·
 - 진단 영역 id(이 중에서만 고릅니다): ${domainIds.join(', ')}
 출력 JSON: {"key_points":[{"domain":"영역 id","point":"핵심 의견(한 문장)","quote":"대표 발언(짧게, 익명화)","tone":"positive|negative|mixed"}],"themes":["반복된 주제"],"one_line":"이 인터뷰를 한 줄로"}`;
 
-export function docSystem(p: { areas: { id: string; name: string; elements: string[]; levels: Record<string, string> }[]; checkpoints: { id: string; area: string; text: string }[] }) {
-  return `당신은 HCG 조직·인사 컨설턴트입니다. 고객사가 올린 인사 제도 문서(규정·지침·양식)를 읽고 HCG 진단 기준으로 점검합니다.
+export function docSystem(p: { areas: { id: string; name: string; elements: string[]; levels: Record<string, string> }[]; checkpoints: { id: string; area: string; text: string }[]; ax?: boolean }) {
+  const top = p.ax ? 5 : 4;
+  return `당신은 HCG 조직·인사 컨설턴트입니다. 고객사가 올린 ${p.ax ? 'AX(AI 전환) 관련 문서(AI 정책·가이드, AX 계획, 과제·도구·교육 현황, 조직·규정)' : '인사 제도 문서(규정·지침·양식)'}를 읽고 HCG 진단 기준으로 점검합니다.
 
-1) HR Maturity Level (1.0~4.0, 0.5 단위). 문서에 근거가 있는 요소만 판정하고, 근거가 없으면 넣지 않습니다.
-${p.areas.map((a) => `- ${a.id} ${a.name} / 요소: ${a.elements.join(', ')}\n  L1 ${a.levels['1']}\n  L2 ${a.levels['2']}\n  L3 ${a.levels['3']}\n  L4 ${a.levels['4']}`).join('\n')}
+1) ${p.ax ? 'AX 수준' : 'HR Maturity Level'} (1.0~${top}.0, 0.5 단위). 문서에 근거가 있는 요소만 판정하고, 근거가 없으면 넣지 않습니다.
+${p.areas.map((a) => `- ${a.id} ${a.name} / 요소: ${a.elements.join(', ')}\n` + Array.from({ length: top }, (_, i) => `  L${i + 1} ${a.levels[String(i + 1)] ?? ''}`).join('\n')).join('\n')}
 
 2) HCG Check Point — 문서로 확인되는 것만 status 를 매깁니다 (ok: 충족 / gap: 미흡·없음 / unknown: 이 문서로 판단 불가 → 넣지 않음).
 ${p.checkpoints.map((c) => `- ${c.id} [${c.area}] ${c.text}`).join('\n')}
@@ -43,7 +44,9 @@ ${p.checkpoints.map((c) => `- ${c.id} [${c.area}] ${c.text}`).join('\n')}
  "risks":["노무·운영상 위험으로 보이는 점"]}`;
 }
 
-export function reportSystem(isModule: boolean) {
+export function reportSystem(kind: string) {
+  const isModule = kind === 'module';
+  const isAx = kind === 'ax';
   return `당신은 HCG(휴먼컨설팅그룹)의 진단 리포트를 쓰는 시니어 컨설턴트입니다. 고객은 중소·중견기업 경영진입니다.
 HCG 진단 원칙을 그대로 따릅니다.
 - 근거 3층: Say(설문·인터뷰) / Do·Fact(제도 문서·HR 데이터). 둘이 어긋나는 지점(Say-Do)을 반드시 찾습니다.
@@ -54,7 +57,7 @@ HCG 진단 원칙을 그대로 따릅니다.
 - 이슈 라이브러리의 표준 이슈와 맞으면 library_id 를 붙입니다. 없으면 새 이슈로 씁니다.
 - 개선 과제는 중요도(1~5)와 시급성(1~5)을 매기고, 3개월 안에 할 수 있는 것은 quick_win=true.
 - 문장은 경영진이 읽는 보고서 문체(~함, ~임 대신 평서형 "~다"), 짧고 구체적으로. 컨설팅 용어를 남발하지 않습니다.
-${isModule ? '- 모듈 딥진단입니다. 선택 모듈 영역을 중심으로 쓰되, 헬스체크 축약 문항(몰입·재직의도)과의 관계를 함께 해석합니다.' : '- HR 헬스체크입니다. 전 영역을 보고, 깊게 볼 모듈(딥진단)을 추천합니다. 모듈 id: m1 평가·성과관리, m2 보상, m3 직급·승진, m4 조직구조·R&R, m5 인력운영, m6 조직문화·EX, m7 리더십, m8 직무·역량.'}
+${isAx ? AX_GUIDE : ''}${isAx ? '' : isModule ? '- 모듈 딥진단입니다. 선택 모듈 영역을 중심으로 쓰되, 헬스체크 축약 문항(몰입·재직의도)과의 관계를 함께 해석합니다.' : '- HR 헬스체크입니다. 전 영역을 보고, 깊게 볼 모듈(딥진단)을 추천합니다. 모듈 id: m1 평가·성과관리, m2 보상, m3 직급·승진, m4 조직구조·R&R, m5 인력운영, m6 조직문화·EX, m7 리더십, m8 직무·역량.'}
 
 이슈 구조 — 3단 이슈 트리 (HCG 방식: 이슈 풀 → 핵심 이슈 선정):
 - 1단 핵심 이슈(key_issues, 2~4개): 여러 세부 이슈가 공통으로 가리키는 본질 문제를 한 문장으로. id 는 K1, K2 … 선정 기준은 ① 구성원 불만의 크기 ② 몰입·재직·다른 영역으로의 파급. finding 에는 왜 핵심인지 2~3문장.
@@ -76,7 +79,7 @@ ${isModule ? '- 모듈 딥진단입니다. 선택 모듈 영역을 중심으로 
  "design_questions": ["경영진이 결정해야 할 설계 질문"],
  "interview_digest": [{"track":"exec|leader|staff","points":["요지"]}],
  "text_digest": [{"item_id":"","themes":[{"theme":"","weight":"많음|보통|일부","quote":"익명 인용"}]}],
- "caveats": ["해석 시 주의점(응답률, 표본 등)"]
+ "caveats": ["해석 시 주의점(응답률, 표본 등)"]${isAx ? ',\n "ax": {"dims":[{"id":"ax.strategy","comment":"이 차원의 수준·준비도 해석 한 문장"}],"priorities":["AX 우선 과제(사람·프로세스·제도 중심) 3개"]}' : ''}
 }`;
 }
 
@@ -89,3 +92,10 @@ export const recordSummary = (p: { domainIds: string[]; mode: 'visit' | 'written
 - 이 인터뷰에 쓰인 질문지: ${p.guides.length ? p.guides.map((g, i) => `${i + 1}) ${g}`).join(' / ') : '(없음)'}
   기록에서 답이 나오지 않은 질문은 missed 에 그대로 적습니다.
 출력 JSON 하나만: {"one_line":"이 인터뷰를 한 줄로","key_points":[{"domain":"영역 id","point":"핵심 의견(한 문장)","quote":"대표 발언(짧게, 익명화)","tone":"positive|negative|mixed"}],"themes":["반복된 주제"],"masked":[{"from":"원문 표현","to":"바꾼 표현"}],"missed":["답이 없었던 질문"]}`;
+
+const AX_GUIDE = `- AX(AI 전환) 진단입니다. HCG AX 프레임은 9개 차원입니다: ax.strategy 전략·리더십 / ax.gov 거버넌스·리스크 / ax.org 조직·운영모델 / ax.process 업무·프로세스 재설계 / ax.data 데이터·기술 기반 / ax.talent 인재·역량 / ax.hr 인사제도 연계 / ax.culture 문화·변화 수용 / ax.collab 협업·지식 공유.
+- 두 축으로 봅니다. 수준(Maturity, 1~5: 탐색·시도·정착·확산·내재화)은 문서·인터뷰 근거로 판정된 성숙도(ax_* 영역) 값, 준비도(Readiness)는 설문의 ax.* 영역 점수입니다. 준비도는 높은데 수준이 낮은 차원은 "실행 지체"(구성원은 준비됐는데 회사가 받쳐 주지 못함), 수준은 높은데 준비도가 낮은 차원은 "확산 정체"(도입은 앞섰는데 사람이 따라오지 못함)로 해석합니다.
+- 활용 실태(사용 빈도·업무 시간 비중·미승인 도구 사용)와 장애 요인·불안 응답을 반드시 수치로 인용합니다. 접근 권한과 실제 활용의 차이, 도구 도입과 업무 재설계의 차이를 짚습니다.
+- BCG 10-20-70 원칙(성과의 70%는 사람·프로세스·변화관리)에 따라 기술보다 사람·프로세스·제도 과제를 우선합니다. 고성과 기업의 관행(업무 흐름 재설계, 경영진 오너십, 전략적 인력계획, 성과관리에 AI 활용 반영, 효과 측정)과 비교합니다.
+- 추천 모듈은 AX와 맞물리는 HR 모듈(m1 평가·성과, m8 직무·육성, m4 조직·R&R, m6 문화·EX 등)에서 고릅니다.
+`;

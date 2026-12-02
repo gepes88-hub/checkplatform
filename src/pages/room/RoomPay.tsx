@@ -32,7 +32,7 @@ export default function RoomPay() {
   const tpl = useQuery({
     queryKey: ['doc-tpl-count', diag.id],
     queryFn: async () => {
-      const ms = ['core', ...(diag.kind === 'health' ? ['health'] : diag.modules)];
+      const ms = ['core', ...(diag.kind === 'health' ? ['health'] : diag.modules)]; // AX 는 modules = ['ax']
       const rows = await q<{ title: string }[]>(supabase.from('doc_templates').select('title').in('module', ms));
       return new Set(rows.map((r) => r.title)).size;
     },
@@ -62,7 +62,7 @@ export default function RoomPay() {
           <h1 className="text-[22px] font-bold mt-0.5">
             {diag.pay_status === 'paid' ? '결제가 끝났습니다. 진단이 진행 중입니다'
               : diag.pay_status === 'requested' ? '세금계산서 발행을 요청했습니다'
-              : `${diag.kind === 'health' ? 'HR 헬스체크' : `${myMods.map((m) => m.name).join(' · ') || '모듈'} 딥진단`}을 시작할 준비가 됐습니다`}
+              : `${diag.kind === 'health' ? 'HR 헬스체크' : diag.kind === 'ax' ? 'AX 진단' : `${myMods.map((m) => m.name).join(' · ') || '모듈'} 딥진단`}을 시작할 준비가 됐습니다`}
           </h1>
           <p className="text-[12.5px] text-slate-500 mt-0.5">결제가 확인되면 담당 컨설턴트가 배정되고, 킥오프부터 보고서까지 단계가 차례로 열립니다.</p>
         </div>
@@ -71,10 +71,13 @@ export default function RoomPay() {
           <div className="rounded-2xl glass ring-1 ring-slate-200 p-4">
             <div className="flex items-center justify-between"><div className="text-[13px] font-bold">선택한 진단</div>{diag.pay_status === 'unpaid' && <Link to="/new" className="text-[11.5px] font-semibold text-indigo-600">다시 고르기</Link>}</div>
             <div className="mt-3 flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl grad-btn text-white font-bold flex items-center justify-center mono text-[13px]">{diag.kind === 'health' ? 'HC' : (diag.modules[0] ?? '').toUpperCase()}</div>
-              <div className="min-w-0"><div className="text-[15px] font-bold truncate">{diag.kind === 'health' ? 'HR 헬스체크 · 인사제도 전반' : `${myMods.map((m) => m.name).join(' · ')} · 모듈 딥진단`}</div>
-                <div className="text-[11.5px] text-slate-500">{diag.kind === 'health' ? '조직·인사 14영역을 넓게 보고, 깊게 볼 모듈까지 추천' : '헬스체크 축약판(몰입·재직의도) 기본 포함'}</div></div>
+              <div className="w-11 h-11 rounded-xl grad-btn text-white font-bold flex items-center justify-center mono text-[13px]">{diag.kind === 'health' ? 'HC' : diag.kind === 'ax' ? 'AX' : (diag.modules[0] ?? '').toUpperCase()}</div>
+              <div className="min-w-0"><div className="text-[15px] font-bold truncate">{diag.kind === 'health' ? 'HR 헬스체크 · 인사제도 전반' : diag.kind === 'ax' ? 'AX 진단 · AI 전환 수준 × 준비도' : `${myMods.map((m) => m.name).join(' · ')} · 모듈 딥진단`}</div>
+                <div className="text-[11.5px] text-slate-500">{diag.kind === 'health' ? '조직·인사 14영역을 넓게 보고, 깊게 볼 모듈까지 추천' : diag.kind === 'ax' ? '9개 차원 × 5단계 · 헬스체크 축약판(몰입·재직의도) 포함' : '헬스체크 축약판(몰입·재직의도) 기본 포함'}</div></div>
             </div>
+            {diag.kind === 'ax' && (
+              <div className="mt-3 flex flex-wrap gap-1">{['전략·리더십', '거버넌스', '조직·운영', '업무 재설계', '데이터·기술', '인재·역량', '인사제도', '문화·수용', '협업·지식'].map((x) => <span key={x} className="rounded-full bg-violet-600 text-white px-2 py-0.5 text-[10.5px]">{x}</span>)}</div>
+            )}
             {diag.kind === 'module' && (
               <div className="mt-3 space-y-1.5">
                 {myMods.map((m) => <div key={m.id} className="text-[12px] flex gap-2"><span className="shrink-0 rounded-full bg-indigo-600 text-white px-2.5 py-0.5 text-[11px]">{m.name}</span><span className="text-slate-500 truncate">{m.summary}</span></div>)}
@@ -92,7 +95,7 @@ export default function RoomPay() {
               <Inc c="bg-sky-500" t="규정·자료 점검" d={`요청 자료 ${tpl.data ?? '-'}건 · 컨설턴트 검토`} />
               <Inc c="bg-violet-500" t="직원 설문" d={`${items.data ?? '-'}문항 · 모바일 링크 · 익명`} />
               <Inc c="bg-fuchsia-500" t="인터뷰 최대 10명" d="임원·팀장·직원 · 방문 또는 서면" />
-              <Inc c="bg-emerald-500" t="인사 데이터 분석" d="인력 명부·평가·연봉 등 자동 분석" />
+              <Inc c="bg-emerald-500" t={diag.kind === 'ax' ? 'AX 현황 데이터' : '인사 데이터 분석'} d={diag.kind === 'ax' ? 'AI 도구 사용·과제·교육 이수 현황 분석' : '인력 명부·평가·연봉 등 자동 분석'} />
               <Inc c="bg-slate-800" t="진단 보고서 + 보고회" d="이슈 · 근본 원인 · 성숙도 · 설계 과제" />
             </ul>
           </div>

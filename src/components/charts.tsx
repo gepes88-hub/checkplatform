@@ -111,12 +111,12 @@ export function TypeQuadrant({ pct, n }: { pct: { effective: number; frustrated:
   );
 }
 
-/** Maturity 막대: 1~4 */
-export function MaturityBar({ level }: { level: number | null }) {
+/** Maturity 막대: 1~4 (AX 는 1~5) */
+export function MaturityBar({ level, max = 4 }: { level: number | null; max?: number }) {
   return (
     <div className="flex items-center gap-2">
-      <div className="flex-1 grid grid-cols-4 gap-0.5">
-        {[1, 2, 3, 4].map((l) => (
+      <div className={cx('flex-1 grid gap-0.5', max === 5 ? 'grid-cols-5' : 'grid-cols-4')}>
+        {Array.from({ length: max }, (_, i) => i + 1).map((l) => (
           <div key={l} className={cx('h-2 rounded-sm', level != null && level >= l ? 'bg-indigo-500' : level != null && level >= l - 0.5 ? 'bg-indigo-300' : 'bg-slate-200')} />
         ))}
       </div>

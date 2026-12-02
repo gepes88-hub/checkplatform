@@ -4,6 +4,7 @@ import { Lock, Plus } from 'lucide-react';
 import { supabase, q } from '../lib/supabase';
 import { fmtDate } from '../lib/format';
 import { STATUS_LABEL, type Diagnosis } from '../lib/types';
+import { kindLabel } from '../lib/journey';
 import { AppShell } from '../components/AppShell';
 import { Button, Card, Empty, ErrorBox, PageHeader, Pill, Spinner } from '../components/ui';
 
@@ -27,7 +28,7 @@ export default function Sessions() {
                 <div className="min-w-0">
                   <div className="text-xs text-slate-400 mono">SESSION {d.code}</div>
                   <div className="font-semibold mt-0.5 truncate">{d.orgs?.name} · {d.title}</div>
-                  <div className="text-xs text-slate-500 mt-1">{d.kind === 'health' ? 'HR 헬스체크' : `모듈 딥진단 (${d.modules.join(', ')})`} · {fmtDate(d.created_at)}</div>
+                  <div className="text-xs text-slate-500 mt-1">{kindLabel(d)} · {fmtDate(d.created_at)}</div>
                 </div>
                 {d.pay_status !== 'paid' ? <Pill tone="amber">{d.pay_status === 'requested' ? '입금 확인 대기' : '결제 전'}</Pill> : <Pill tone={d.status === 'published' ? 'emerald' : d.status === 'review' ? 'violet' : 'slate'}>{STATUS_LABEL[d.status]}</Pill>}
               </div>

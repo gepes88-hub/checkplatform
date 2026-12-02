@@ -38,7 +38,7 @@ serve(async (req) => {
 
   const input = [
     `# 고객사: ${org.name ?? ''} (${org.industry ?? '업종 미기재'}, 직원 약 ${org.employee_count ?? '-'}명)`,
-    `# 진단: ${d?.title} / 유형: ${d?.kind === 'health' ? 'HR 헬스체크' : `모듈 딥진단(${(d?.modules ?? []).join(', ')})`}`,
+    `# 진단: ${d?.title} / 유형: ${d?.kind === 'health' ? 'HR 헬스체크' : d?.kind === 'ax' ? 'AX(AI 전환) 진단' : `모듈 딥진단(${(d?.modules ?? []).join(', ')})`}`,
     `# 응답: 전체 ${a.counts.total}건, 유효 ${a.counts.valid}건, 무성의 제외 ${a.counts.excluded}건${a.counts.rate != null ? `, 응답률 ${a.counts.rate}%` : ''}`,
     `# 지수(5점): 지원환경(Driver) ${a.index.driver}, 결과(몰입·만족·재직) ${a.index.outcome}`,
     `# 직원 유형(%): Effective ${a.types.pct.effective}, Frustrated(몰입 높으나 지원 부족) ${a.types.pct.frustrated}, Detached(지원 있으나 몰입 낮음) ${a.types.pct.detached}, Ineffective ${a.types.pct.ineffective}`,
@@ -60,11 +60,11 @@ serve(async (req) => {
       const e = x.extracted as any;
       return `## ${x.name} (${e?.doc_type ?? ''})\n요지: ${e?.summary ?? ''}\n구조: ${(e?.structure ?? []).map((s: { item: string; value: string }) => `${s.item}=${s.value}`).join('; ')}\nCheck Point: ${(e?.checkpoints ?? []).map((c: { id: string; status: string; note: string }) => `${c.id} ${c.status} ${c.note}`).join('; ')}\n리스크: ${(e?.risks ?? []).join('; ')}`;
     }).join('\n'),
-    `# HR Maturity (문서 기반, 1~4)\n` + (mat ?? []).map((m) => `- ${m.area_id} / ${m.element}: Lv ${m.level} (${m.evidence})`).join('\n'),
+    `# ${d?.kind === 'ax' ? 'AX 수준 (문서·인터뷰 기반, 1~5)' : 'HR Maturity (문서 기반, 1~4)'}\n` + (mat ?? []).map((m) => `- ${m.area_id} / ${m.element}: Lv ${m.level} (${m.evidence})`).join('\n'),
     `# HCG 이슈 라이브러리 (참고)\n` + (lib ?? []).map((l) => `- ${l.id} [${l.domain_id}] ${l.title} | 신호: ${l.signals} | 근인: ${l.root_causes} | 처방: ${l.prescriptions}`).join('\n'),
   ].join('\n\n');
 
-  const r = await callClaude({ model: MODEL_SMART, maxTokens: 14000, system: reportSystem(d?.kind === 'module'), content: [{ type: 'text', text: input }], timeoutMs: 150000, effort: 'medium' });
+  const r = await callClaude({ model: MODEL_SMART, maxTokens: 14000, system: reportSystem(d?.kind ?? 'health'), content: [{ type: 'text', text: input }], timeoutMs: 150000, effort: 'medium' });
   await ledger(diagnosis_id, 'ai-report', r);
   const sections = parseJson<Record<string, unknown>>(r.text);
 

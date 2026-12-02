@@ -41,4 +41,8 @@ export const dday = (x: Date | null) => {
   return n > 0 ? `D-${n}` : n === 0 ? 'D-DAY' : `D+${-n}`;
 };
 
+/** 진단 종류 표시 이름 */
+export const kindLabel = (d: { kind: string; modules: string[] }, modNames?: (id: string) => string) =>
+  d.kind === 'health' ? 'HR 헬스체크' : d.kind === 'ax' ? 'AX 진단' : `모듈 딥진단 (${d.modules.map((m) => modNames?.(m) ?? m).join(', ')})`;
+
 export const TRACK_CODE: Record<string, string> = { exec: 'E', leader: 'L', staff: 'S' };

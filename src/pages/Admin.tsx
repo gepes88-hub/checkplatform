@@ -4,6 +4,7 @@ import { Lock } from 'lucide-react';
 import { supabase, q } from '../lib/supabase';
 import { fmtDate } from '../lib/format';
 import { STATUS_LABEL, type Diagnosis } from '../lib/types';
+import { kindLabel } from '../lib/journey';
 import { useSession } from '../state/session';
 import { AppShell } from '../components/AppShell';
 import { Card, ErrorBox, PageHeader, Pill, Spinner } from '../components/ui';
@@ -40,7 +41,7 @@ export default function Admin() {
               {rows.map((d) => (
                 <tr key={d.id} className="border-b border-slate-50">
                   <td className="px-5 py-3"><div className="font-semibold">{d.orgs?.name}</div><div className="text-xs text-slate-500">{d.title} · <span className="mono">{d.code}</span></div></td>
-                  <td className="text-xs">{d.kind === 'health' ? '헬스체크' : `딥진단 ${d.modules.join(',')}`}</td>
+                  <td className="text-xs">{kindLabel(d)}</td>
                   <td>{d.pay_status === 'paid' ? <Pill tone="emerald">결제 완료</Pill> : d.pay_status === 'requested' ? <Pill tone="amber">입금 확인 필요{d.price_krw ? ` · ${(d.price_krw / 10000).toLocaleString()}만` : ''}</Pill> : <Pill>결제 전</Pill>}</td>
                   <td><Pill tone={d.status === 'review' ? 'violet' : d.status === 'published' ? 'emerald' : 'slate'}>{STATUS_LABEL[d.status]}</Pill></td>
                   <td className="text-xs text-slate-500">{fmtDate(d.created_at)}</td>

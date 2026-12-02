@@ -5,7 +5,7 @@ export interface Profile { id: string; email: string | null; full_name: string |
 export interface Org { id: string; name: string; industry: string | null; employee_count: number | null }
 export interface Segments { unit: { name: string; headcount?: number }[]; level: string[]; role: string[]; tenure: string[]; age: string[] }
 export interface Diagnosis {
-  id: string; org_id: string; code: string; kind: 'health' | 'module'; modules: string[]; title: string; status: DiagStatus;
+  id: string; org_id: string; code: string; kind: 'health' | 'module' | 'ax'; modules: string[]; title: string; status: DiagStatus;
   settings: { segments?: Segments; intro?: string }; survey_token: string; survey_open: boolean; due_date: string | null; created_at: string;
   pay_status: PayStatus; pay_method: 'invoice' | 'card' | null; price_krw: number | null; quote: Quote | null; pay_requested_at: string | null; paid_at: string | null;
   orgs?: Org;
@@ -25,7 +25,7 @@ export interface Invite { id: string; diagnosis_id: string; track: Track; label:
 export interface InterviewSummary { key_points: { domain: string; point: string; quote?: string; tone?: string }[]; themes: string[]; one_line: string }
 export interface Doc { id: string; diagnosis_id: string; request_id: string | null; name: string; path: string; mime: string | null; status: 'uploaded' | 'extracting' | 'done' | 'failed'; extracted: DocExtract | null; error: string | null; created_at: string }
 export interface DocExtract { doc_type?: string; summary?: string; structure?: { item: string; value: string }[]; maturity?: { area: string; element: string; level: number; evidence: string }[]; checkpoints?: { id: string; status: 'ok' | 'gap'; note: string }[]; risks?: string[] }
-export interface MaturityArea { id: string; name: string; elements: string[]; levels: Record<string, string>; sort: number }
+export interface MaturityArea { id: string; name: string; elements: string[]; levels: Record<string, string>; sort: number; scope?: 'hr' | 'ax' }
 export interface MaturityScore { diagnosis_id: string; area_id: string; element: string; level: number; evidence: string | null; source: string | null }
 export interface Checkpoint { id: string; module: string; area: string; text: string; why: string | null }
 
@@ -60,6 +60,7 @@ export interface ReportSections {
   interview_digest?: { track: string; points: string[] }[];
   text_digest?: { item_id: string; themes: { theme: string; weight: string; quote: string }[] }[];
   caveats?: string[];
+  ax?: { dims?: { id: string; comment: string }[]; priorities?: string[] };
 }
 export interface Report { diagnosis_id: string; sections: ReportSections; status: 'draft' | 'published'; generated_at: string; published_at: string | null }
 

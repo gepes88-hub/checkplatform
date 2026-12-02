@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { cx } from '../../lib/format';
-import { MODULES, ROOT, TOOL, type Evidence, type ShowcaseModule } from '../../lib/showcase';
+import { AX_MODULE, MODULES, ROOT, TOOL, type Evidence, type ShowcaseModule } from '../../lib/showcase';
 import { useRoom } from '../../components/secure/SecureRoom';
 
 // 결제 전 '보고서' 단계: 가상 기업 샘플 보고서. 고른 모듈의 HCG 쇼케이스 콘텐츠로 그린다 (수치는 모두 예시).
@@ -17,6 +17,7 @@ const QUESTIONS: Record<string, string[]> = {
   M6: ['핵심가치를 평가·채용·보상에 어떻게 반영할 것인가', '문제 제기 경로를 어떻게 만들 것인가', '리더별 문화 편차를 어떻게 줄일 것인가'],
   M7: ['리더 선발 기준에 무엇을 넣을 것인가', '코칭·위임을 어떻게 측정하고 피드백할 것인가', '차기 리더 풀을 어떻게 키울 것인가'],
   M8: ['직군·직무를 어떤 체계로 나눌 것인가', '직무 정보를 평가·보상에 얼마나 쓸 것인가', '교육을 직무 역량과 어떻게 연결할 것인가'],
+  AX: ['AX의 책임자와 권한·예산을 어떻게 정할 것인가', '어떤 업무부터 AI를 전제로 재설계할 것인가', 'AI 활용을 평가·보상·직무에 어떻게 반영할 것인가', 'AI 사용 원칙과 데이터 등급을 어떻게 정할 것인가'],
   M9: ['핵심인재를 누가, 무엇으로 선발할 것인가', '핵심인재 처우를 얼마나 차별화할 것인가', '핵심 직책 승계 후보를 어떻게 정할 것인가'],
 };
 const TOC = ['진단 개요', 'Executive Summary', '성숙도', '핵심 이슈 상세', '근본 원인', '개선 방향 · 설계 질문', '실행 로드맵'];
@@ -24,10 +25,10 @@ const TOC = ['진단 개요', 'Executive Summary', '성숙도', '핵심 이슈 �
 export default function SampleReport() {
   const { diag } = useRoom();
   const ids = diag.kind === 'health' ? ['M1', 'M2', 'M3', 'M7'] : diag.modules.map((m) => m.toUpperCase());
-  const ms = ids.map((id) => MODULES.find((m) => m.id === id)).filter(Boolean) as ShowcaseModule[];
+  const ms = (diag.kind === 'ax' ? [AX_MODULE] : ids.map((id) => MODULES.find((m) => m.id === id)).filter(Boolean)) as ShowcaseModule[];
   const p = ms[0] ?? MODULES[1];
   const [page, setPage] = useState(1);
-  const title = diag.kind === 'health' ? 'HR 헬스체크' : `${ms.map((m) => m.n).join(' · ')} 딥진단`;
+  const title = diag.kind === 'health' ? 'HR 헬스체크' : diag.kind === 'ax' ? 'AX 진단' : `${ms.map((m) => m.n).join(' · ')} 딥진단`;
 
   return (
     <div className="grid lg:grid-cols-[200px_minmax(0,1fr)] xl:grid-cols-[200px_minmax(0,1fr)_260px] gap-4">
@@ -125,18 +126,18 @@ function Summary({ ms, p }: { ms: ShowcaseModule[]; p: ShowcaseModule }) {
             <div className="text-[10px] text-slate-400 mt-0.5">업종 평균 {bm}{u}</div></div>);
         })}
         <div className="text-[12px] font-bold mt-2">성숙도 <span className="font-normal text-slate-400">현재 → 목표</span></div>
-        <MatBars rows={p.mat} to={p.to} />
+        <MatBars rows={p.mat} to={p.to} top={p.lv} />
       </div>
     </div>
   );
 }
 
-function MatBars({ rows, to }: { rows: [string, number][]; to: number }) {
+function MatBars({ rows, to, top = 4 }: { rows: [string, number][]; to: number; top?: number }) {
   return (
     <div className="space-y-2.5 text-[11.5px]">
       {rows.map(([n, v]) => (
         <div key={n} className="flex items-center gap-2"><span className="w-24 text-slate-600 truncate">{n}</span>
-          <div className="flex-1 h-2.5 rounded-full bg-slate-100 relative"><div className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-500" style={{ width: `${(v / 4) * 100}%` }} /><span className="absolute -top-0.5 text-violet-600 text-[11px]" style={{ left: `calc(${(to / 4) * 100}% - 5px)` }}>◇</span></div>
+          <div className="flex-1 h-2.5 rounded-full bg-slate-100 relative"><div className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-500" style={{ width: `${(v / top) * 100}%` }} /><span className="absolute -top-0.5 text-violet-600 text-[11px]" style={{ left: `calc(${(to / top) * 100}% - 5px)` }}>◇</span></div>
           <span className="num w-16 text-right text-slate-500">Lv{v.toFixed(1)}→{to}</span></div>
       ))}
     </div>
@@ -144,10 +145,29 @@ function MatBars({ rows, to }: { rows: [string, number][]; to: number }) {
 }
 
 function Maturity({ ms }: { ms: ShowcaseModule[] }) {
+  if (ms[0]?.id === 'AX') {
+    const dims = ms[0].sig[2] as [string, number, number][];
+    return (
+      <div className="space-y-4 text-[12px]">
+        <div className="grid grid-cols-5 gap-2 text-[11px]">{[['L1', '탐색'], ['L2', '시도'], ['L3', '정착'], ['L4', '확산'], ['L5', '내재화']].map(([a, b]) => <div key={a} className="rounded-lg bg-slate-50 p-2"><b>{a} {b}</b></div>)}</div>
+        <div className="grid grid-cols-[110px_1fr_1fr] gap-x-3 gap-y-2 items-center">
+          <span /><span className="text-[11px] font-semibold text-blue-600">수준 (자료·인터뷰)</span><span className="text-[11px] font-semibold text-violet-600">준비도 (설문)</span>
+          {dims.map(([n, m, r]) => (
+            <div key={n} className="contents">
+              <span className="font-semibold">{n}</span>
+              <div className="flex items-center gap-2"><div className="flex-1 h-2 rounded-full bg-slate-100"><div className="h-full rounded-full bg-blue-500" style={{ width: `${(m / 5) * 100}%` }} /></div><span className="num w-8 text-right">L{m.toFixed(1)}</span></div>
+              <div className="flex items-center gap-2"><div className="flex-1 h-2 rounded-full bg-slate-100"><div className="h-full rounded-full bg-violet-400" style={{ width: `${(r / 5) * 100}%` }} /></div><span className="num w-8 text-right">{r.toFixed(1)}</span></div>
+            </div>
+          ))}
+        </div>
+        <div className="rounded-xl bg-violet-50 ring-1 ring-violet-100 p-3 text-[12px] text-violet-900"><b>유형: 실행 지체</b> — 구성원 준비도는 평균 이상인데 AX 수준이 낮습니다. 사람보다 회사의 체계(가이드·업무 재설계·인사 연계)가 병목입니다.</div>
+      </div>
+    );
+  }
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-4 gap-2 text-[11px]">{[['Lv1', 'Reactive', '문제가 생기면 대응'], ['Lv2', 'Systematic', '제도·절차가 있음'], ['Lv3', 'Strategic', '전략과 연결됨'], ['Lv4', 'Agile', '상황에 맞게 진화']].map(([a, b, c]) => <div key={a} className="rounded-lg bg-slate-50 p-2"><b>{a} {b}</b><div className="text-slate-500">{c}</div></div>)}</div>
-      {ms.map((m) => <div key={m.id}><div className="text-[12.5px] font-bold mb-2">{m.n}</div><MatBars rows={m.mat} to={m.to} /></div>)}
+      {ms.map((m) => <div key={m.id}><div className="text-[12.5px] font-bold mb-2">{m.n}</div><MatBars rows={m.mat} to={m.to} top={m.lv} /></div>)}
     </div>
   );
 }

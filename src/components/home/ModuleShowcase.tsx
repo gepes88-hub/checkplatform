@@ -1,13 +1,15 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, ClipboardList, FileText, Mic, Network, Pause, Play } from 'lucide-react';
-import { MODULES, ROOT, TOOL, type Evidence, type ShowcaseModule } from '../../lib/showcase';
+import { Bot, ChevronLeft, ChevronRight, ClipboardList, FileText, Mic, Network, Pause, Play } from 'lucide-react';
+import { AX_MODULE, MODULES, ROOT, TOOL, type Evidence, type ShowcaseModule } from '../../lib/showcase';
 import { ModuleMap } from './ModuleMap';
 import { FRAMES } from './frames';
 
 const AUTO_MS = 8000;
 /** 셀프 체크·과거 진단에서 신호가 강하다고 가정한 모듈(사이드바 빨간 점) — 지금은 예시 */
 const SIGNAL = new Set(['M1', 'M2', 'M9']);
+/** 슬라이드 순서: 모듈 M1~M9 → AX 진단 */
+const SLIDES: ShowcaseModule[] = [...MODULES, AX_MODULE];
 
 /** 홈 오른쪽: macOS 앱 창 모양의 '모듈 쇼케이스'. 8초마다 다음 모듈로 넘어간다. */
 export function ModuleShowcase() {
@@ -20,12 +22,13 @@ export function ModuleShowcase() {
 
   useEffect(() => {
     if (!playing || reduce || view === 'map') return;
-    const t = setTimeout(() => setCur((c) => (c + 1) % MODULES.length), AUTO_MS);
+    const t = setTimeout(() => setCur((c) => (c + 1) % SLIDES.length), AUTO_MS);
     return () => clearTimeout(t);
   }, [cur, playing, tick, reduce, view]);
 
-  const go = (i: number) => { setView('module'); setCur((i + MODULES.length) % MODULES.length); setTick((x) => x + 1); };
-  const m = MODULES[cur];
+  const go = (i: number) => { setView('module'); setCur((i + SLIDES.length) % SLIDES.length); setTick((x) => x + 1); };
+  const m = SLIDES[cur];
+  const isAx = m.id === 'AX';
 
   return (
     <div className="h-full min-h-0 rounded-xl overflow-hidden bg-white shadow-[0_0_0_1px_rgba(15,23,42,.12),0_30px_60px_-24px_rgba(15,23,42,.35),0_10px_20px_-12px_rgba(15,23,42,.18)] grid grid-cols-[124px_minmax(0,1fr)] 2xl:grid-cols-[150px_minmax(0,1fr)] grid-rows-[38px_minmax(0,1fr)]">
@@ -53,6 +56,11 @@ export function ModuleShowcase() {
             {SIGNAL.has(x.id) && <s className="ml-auto w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />}
           </button>
         ))}
+        <div className="text-[10.5px] font-bold text-[#8e8e93] px-2.5 pt-3 pb-1">AX 진단</div>
+        <button onClick={() => go(SLIDES.length - 1)} aria-current={view === 'module' && isAx}
+          className={`flex items-center gap-2 px-2.5 py-1.5 rounded-[7px] text-left text-[12.5px] font-semibold ${view === 'module' && isAx ? 'bg-[#efe7ff] text-violet-700' : 'text-[#1c1c1e] hover:bg-black/5'}`}>
+          <Bot size={13} className={`shrink-0 ${view === 'module' && isAx ? 'text-violet-600' : 'text-[#8e8e93]'}`} /><span className="whitespace-nowrap">AI 전환</span>
+        </button>
       </nav>
 
       {/* 본문 */}
@@ -66,12 +74,12 @@ export function ModuleShowcase() {
         ) : (<>
         <div className="relative flex items-end justify-between px-4 pt-3 pb-1.5">
           <div className="min-w-0">
-            <div className="mono text-[11px] font-bold tracking-[.16em] grad-text">MODULE {String(cur + 1).padStart(2, '0')}</div>
+            <div className="mono text-[11px] font-bold tracking-[.16em] grad-text">{isAx ? 'AX DIAGNOSIS · OPTION 4' : `MODULE ${String(cur + 1).padStart(2, '0')}`}</div>
             <h2 className="text-[21px] font-extrabold tracking-tight mt-0.5 flex items-baseline gap-2.5 min-w-0">{m.n}<small className="text-[13px] font-semibold text-slate-500 truncate">{m.d}</small></h2>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
             <CtrlBtn label="이전" onClick={() => go(cur - 1)}><ChevronLeft size={15} /></CtrlBtn>
-            <span className="mono text-xs font-bold text-slate-700 mx-1.5">{String(cur + 1).padStart(2, '0')} <span className="text-slate-400">/ {String(MODULES.length).padStart(2, '0')}</span></span>
+            <span className="mono text-xs font-bold text-slate-700 mx-1.5">{String(cur + 1).padStart(2, '0')} <span className="text-slate-400">/ {String(SLIDES.length).padStart(2, '0')}</span></span>
             <CtrlBtn label="다음" onClick={() => go(cur + 1)}><ChevronRight size={15} /></CtrlBtn>
             <CtrlBtn label={playing ? '일시정지' : '재생'} onClick={() => setPlaying((p) => !p)}>{playing ? <Pause size={14} /> : <Play size={14} />}</CtrlBtn>
           </div>
@@ -93,6 +101,7 @@ function Slide({ m }: { m: ShowcaseModule }) {
   const svg = useMemo(() => FRAMES[m.sig[1]]?.(m.sig[2]) ?? '', [m]);
   const tool = TOOL[m.id];
   const avg = m.mat.reduce((a, b) => a + b[1], 0) / m.mat.length;
+  const top = m.lv ?? 4;
   return (
     <div className="relative flex-1 min-h-0 grid gap-2.5 px-4 pt-2.5 pb-2.5 showcase-in"
       style={{ gridTemplateColumns: 'minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr)', gridTemplateRows: '1fr 1fr .82fr', gridTemplateAreas: '"sig sig tool" "sig sig tool" "root kpi goal"' }}>
@@ -159,14 +168,14 @@ function Slide({ m }: { m: ShowcaseModule }) {
 
       {/* 03 HR 성숙도 목표 */}
       <Card style={{ gridArea: 'goal' }}>
-        <Head n="03" t="HR 성숙도 목표" meta={`L${avg.toFixed(1)} → L${m.to}.0`} />
+        <Head n="03" t={m.id === 'AX' ? 'AX 수준 목표' : 'HR 성숙도 목표'} meta={`L${avg.toFixed(1)} → L${m.to}.0${top !== 4 ? ` / ${top}` : ''}`} />
         <div className="flex-1 flex flex-col justify-center gap-2">
           {m.mat.map(([n, lv]) => (
             <div key={n} className="grid grid-cols-[56px_1fr_30px] gap-2 items-center text-[11px] font-bold text-slate-700">
               <span className="truncate">{n}</span>
               <div className="relative h-1.5 rounded bg-slate-100">
-                <i className="absolute left-0 top-0 bottom-0 rounded bg-gradient-to-r from-blue-300 to-indigo-500 min-w-[4px]" style={{ width: `${((lv - 1) / 3) * 100}%` }} />
-                <u className="absolute -top-[3px] w-2.5 h-2.5 -ml-[5px] rotate-45 border-2 border-fuchsia-600 bg-white" style={{ left: `${((m.to - 1) / 3) * 100}%` }} />
+                <i className="absolute left-0 top-0 bottom-0 rounded bg-gradient-to-r from-blue-300 to-indigo-500 min-w-[4px]" style={{ width: `${((lv - 1) / (top - 1)) * 100}%` }} />
+                <u className="absolute -top-[3px] w-2.5 h-2.5 -ml-[5px] rotate-45 border-2 border-fuchsia-600 bg-white" style={{ left: `${((m.to - 1) / (top - 1)) * 100}%` }} />
               </div>
               <em className="not-italic mono text-[10.5px] font-extrabold text-slate-900">L{lv}</em>
             </div>

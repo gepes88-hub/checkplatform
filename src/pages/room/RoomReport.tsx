@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, BadgeCheck, FileText, Printer, RotateCw, ShieldCheck, Sparkles } from 'lucide-react';
 import { supabase, q, fn } from '../../lib/supabase';
 import { cx, fmtTime } from '../../lib/format';
-import type { Domain, MaturityArea, MaturityScore, Module, Report, ReportIssue } from '../../lib/types';
+import type { Analysis, Domain, MaturityArea, MaturityScore, Module, Report, ReportIssue } from '../../lib/types';
 import { useRoom, RoomTitle, Watermark, logAccess } from '../../components/secure/SecureRoom';
 import { Button, Card, CardHead, Empty, ErrorBox, Pill, Spinner, useToast } from '../../components/ui';
 import { MaturityBar, posTone } from '../../components/charts';
@@ -78,7 +78,8 @@ function RealReport() {
   }
 
   const a = an.data?.result;
-  const areaAvg = (areas.data ?? []).map((ar) => {
+  const isAx = diag.kind === 'ax';
+  const areaAvg = (areas.data ?? []).filter((ar) => (ar.scope ?? 'hr') === (isAx ? 'ax' : 'hr')).map((ar) => {
     const ls = (scores.data ?? []).filter((x) => x.area_id === ar.id).map((x) => Number(x.level));
     return { id: ar.id, name: ar.name, level: ls.length ? Math.round((ls.reduce((p, c) => p + c, 0) / ls.length) * 10) / 10 : null };
   });
@@ -108,8 +109,11 @@ function RealReport() {
             </div>
           </Card>
 
+          {/* 2. AX Snapshot (AX 진단) */}
+          {isAx && <AxSnapshot a={a} areaAvg={areaAvg} notes={s?.ax} />}
+
           {/* 2. HR Snapshot */}
-          <Card>
+          {!isAx && <Card>
             <CardHead title="HR Snapshot" right={<span>구성원 인식(긍정률) · 제도 성숙도(Lv 1~4)</span>} />
             <div className="p-5 grid lg:grid-cols-2 gap-6">
               <div>
@@ -126,7 +130,7 @@ function RealReport() {
                 {areaAvg.every((x) => x.level == null) && <p className="text-xs text-slate-400 mt-2">제도 문서를 올리면 채워집니다.</p>}
               </div>
             </div>
-          </Card>
+          </Card>}
 
           {/* 3. Key Issues */}
           <Card>
@@ -303,5 +307,59 @@ function PriorityMatrix({ tasks }: { tasks: { title: string; importance: number;
       </div>
       <div className="flex justify-between text-[10px] text-slate-400 mt-1"><span>시급성 낮음</span><span>높음 →</span></div>
     </div>
+  );
+}
+
+/** AX Snapshot: 9개 차원의 수준(자료·인터뷰, 1~5) × 준비도(설문, 1~5) + 유형 + 활용 실태 */
+const AX_TYPES: Record<string, { name: string; desc: string; tone: string }> = {
+  lead: { name: '선도', desc: '수준과 준비도가 모두 높습니다. 확산 속도와 효과 측정에 집중할 단계입니다.', tone: 'bg-emerald-50 text-emerald-800 ring-emerald-200' },
+  lag: { name: '실행 지체', desc: '구성원은 준비됐는데 회사의 체계(가이드·업무 재설계·인사 연계)가 받쳐 주지 못합니다.', tone: 'bg-violet-50 text-violet-800 ring-violet-200' },
+  stall: { name: '확산 정체', desc: '도입은 앞섰는데 사람·문화가 따라오지 못합니다. 역량·변화 관리가 우선입니다.', tone: 'bg-amber-50 text-amber-800 ring-amber-200' },
+  early: { name: '초기', desc: '수준과 준비도 모두 낮습니다. 방향·오너·가이드부터 세우는 단계입니다.', tone: 'bg-slate-100 text-slate-700 ring-slate-200' },
+};
+function AxSnapshot({ a, areaAvg, notes }: { a?: Analysis; areaAvg: { id: string; name: string; level: number | null }[]; notes?: { dims?: { id: string; comment: string }[]; priorities?: string[] } }) {
+  const dims = areaAvg.map((x) => {
+    const dom = a?.domains.find((d) => d.id === x.id.replace('ax_', 'ax.'));
+    return { ...x, ready: dom?.mean ?? null, pos: dom?.pos ?? null, note: notes?.dims?.find((n) => n.id === x.id.replace('ax_', 'ax.'))?.comment };
+  });
+  const ms = dims.map((d) => d.level).filter((v): v is number => v != null);
+  const rs = dims.map((d) => d.ready).filter((v): v is number => v != null);
+  const M = ms.length ? ms.reduce((p, c) => p + c, 0) / ms.length : null;
+  const R = rs.length ? rs.reduce((p, c) => p + c, 0) / rs.length : null;
+  const type = M == null || R == null ? null : M >= 3 ? (R >= 3 ? 'lead' : 'stall') : R >= 3 ? 'lag' : 'early';
+  const choice = (id: string) => a?.choices.find((c) => c.id === id);
+  const freq = choice('AX32'); const barrier = choice('AX36'); const feel = choice('AX38'); const shadow = choice('AX35');
+  const weekly = freq ? freq.ranks.filter((r) => ['주 1회', '주 2~4회', '매일'].includes(r.label)).reduce((p, r) => p + r.pct, 0) : null;
+  const anxious = feel ? feel.ranks.filter((r) => r.label.includes('불안')).reduce((p, r) => p + r.pct, 0) : null;
+  const shadowPct = shadow ? shadow.ranks.filter((r) => ['가끔 있다', '자주 있다'].includes(r.label)).reduce((p, r) => p + r.pct, 0) : null;
+  return (
+    <Card>
+      <CardHead title="AX Snapshot" right={<span>수준(자료·인터뷰, L1~5) × 준비도(설문, 5점)</span>} />
+      <div className="p-5 grid lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-6">
+        <div>
+          <div className="grid grid-cols-[7.5rem_1fr_1fr] gap-x-3 gap-y-2 items-center text-sm">
+            <span /><span className="text-xs font-semibold text-blue-600">수준</span><span className="text-xs font-semibold text-violet-600">준비도</span>
+            {dims.map((d) => (
+              <div key={d.id} className="contents">
+                <span className="font-medium truncate" title={d.note}>{d.name}</span>
+                <MaturityBar level={d.level} max={5} />
+                <div className="flex items-center gap-2"><div className="flex-1 h-2 rounded-sm bg-slate-200"><div className="h-full rounded-sm bg-violet-400" style={{ width: `${d.ready ? ((d.ready - 1) / 4) * 100 : 0}%` }} /></div><span className="text-xs num w-8 text-right font-semibold">{d.ready?.toFixed(1) ?? '-'}</span></div>
+              </div>
+            ))}
+          </div>
+          {!!notes?.dims?.length && <ul className="mt-4 space-y-1 text-xs text-slate-600">{notes.dims.slice(0, 9).map((n) => <li key={n.id}><b className="text-slate-800 mr-1">{dims.find((d) => d.id === n.id.replace('ax.', 'ax_'))?.name ?? n.id}</b>{n.comment}</li>)}</ul>}
+        </div>
+        <div className="space-y-3">
+          {type && <div className={cx('rounded-xl ring-1 p-4', AX_TYPES[type].tone)}><div className="text-xs font-semibold opacity-70">AX 유형</div><div className="text-xl font-extrabold mt-0.5">{AX_TYPES[type].name}</div><div className="text-sm mt-1">{AX_TYPES[type].desc}</div><div className="text-xs mt-2 opacity-80 num">평균 수준 L{M!.toFixed(1)} / 5 · 준비도 {R!.toFixed(2)} / 5</div></div>}
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div className="rounded-xl bg-slate-50 p-3"><div className="text-[11px] text-slate-500">주 1회 이상 활용</div><div className="text-lg font-bold num">{weekly == null ? '-' : `${Math.round(weekly)}%`}</div></div>
+            <div className="rounded-xl bg-slate-50 p-3"><div className="text-[11px] text-slate-500">미승인 도구 사용</div><div className="text-lg font-bold num">{shadowPct == null ? '-' : `${Math.round(shadowPct)}%`}</div></div>
+            <div className="rounded-xl bg-slate-50 p-3"><div className="text-[11px] text-slate-500">일자리 불안</div><div className="text-lg font-bold num">{anxious == null ? '-' : `${Math.round(anxious)}%`}</div></div>
+          </div>
+          {barrier && <div className="rounded-xl border border-slate-200 p-3"><div className="text-xs font-semibold text-slate-500 mb-1.5">AI 활용을 막는 것 (복수 선택)</div>{barrier.ranks.slice(0, 4).map((r) => <div key={r.label} className="flex items-center gap-2 text-xs py-0.5"><span className="w-28 truncate">{r.label}</span><div className="flex-1 h-1.5 rounded bg-slate-100"><div className="h-full rounded bg-rose-400" style={{ width: `${r.pct}%` }} /></div><span className="num w-9 text-right">{Math.round(r.pct)}%</span></div>)}</div>}
+          {!!notes?.priorities?.length && <div className="rounded-xl bg-slate-900 text-white p-3"><div className="text-[11px] text-violet-300 font-semibold mb-1">AX 우선 과제</div><ol className="text-sm space-y-1 list-decimal list-inside">{notes.priorities.map((x) => <li key={x}>{x}</li>)}</ol></div>}
+        </div>
+      </div>
+    </Card>
   );
 }
