@@ -262,7 +262,7 @@ function JourneyRail({ diag }: { diag: Diagnosis }) {
             : <span className="inline-flex items-center gap-1.5 text-amber-300"><span className="w-1.5 h-1.5 rounded-full bg-amber-400" />{diag.pay_status === 'requested' ? '입금 확인 대기' : '결제 대기'}</span>}
         </div>
       </div>
-      <div className="grid grid-cols-8 gap-2">
+      <div className="grid grid-cols-9 gap-2">
         {j.views.map((v, i) => {
           const def = STAGES[i];
           const range = stageRange(diag, def);

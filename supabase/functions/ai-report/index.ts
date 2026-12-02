@@ -4,13 +4,14 @@
 import { serve, readJson, HttpError } from '../_shared/http.ts';
 import { admin, getCaller, assertDiag, ledger } from '../_shared/supabase.ts';
 import { callClaude, parseJson, MODEL_SMART } from '../_shared/anthropic.ts';
-import { reportSystem } from '../_shared/prompts.ts';
+import { reportSystem, hypothesesSystem } from '../_shared/prompts.ts';
 import { DIM_LABEL } from '../_shared/stats.ts';
 
 serve(async (req) => {
-  const { diagnosis_id } = await readJson<{ diagnosis_id: string }>(req);
+  const { diagnosis_id, mode } = await readJson<{ diagnosis_id: string; mode?: 'hypotheses' }>(req);
   const caller = await getCaller(req);
   await assertDiag(caller, diagnosis_id);
+  if (mode === 'hypotheses') return await makeHypotheses(diagnosis_id, caller.isHcg);
   const { data: prev } = await admin.from('reports').select('status').eq('diagnosis_id', diagnosis_id).maybeSingle();
   if (prev?.status === 'published' && !caller.isHcg) throw new HttpError(403, 'forbidden', '발행된 리포트는 HCG 컨설턴트만 다시 만들 수 있습니다.');
 
@@ -34,6 +35,8 @@ serve(async (req) => {
   const { data: ko } = await admin.from('diag_kickoff').select('company').eq('diagnosis_id', diagnosis_id).maybeSingle();
   const { data: purposes } = await admin.from('kickoff_notes').select('author_role, purpose, background, expectation').eq('diagnosis_id', diagnosis_id);
   const { data: hnotes } = await admin.from('hcg_notes').select('target_type, target_label, body').eq('diagnosis_id', diagnosis_id).order('created_at');
+  const { data: hyps } = await admin.from('hypotheses').select('title, basis, to_verify').eq('diagnosis_id', diagnosis_id).order('sort');
+  const { data: hcmts } = await admin.from('hypothesis_comments').select('hypothesis_id, body, hypotheses(title)').eq('diagnosis_id', diagnosis_id);
   const { data: kept } = await admin.from('diag_issues').select('title, status, reply').eq('diagnosis_id', diagnosis_id).neq('status', 'draft');
 
   // deno-lint-ignore no-explicit-any
@@ -70,6 +73,8 @@ serve(async (req) => {
     `# ${d?.kind === 'ax' ? 'AX 수준 (문서·인터뷰 기반, 1~5)' : 'HR Maturity (문서 기반, 1~4)'}\n` + (mat ?? []).map((m) => `- ${m.area_id} / ${m.element}: Lv ${m.level} (${m.evidence})`).join('\n'),
     `# 회사 기본 정보 (킥오프)\n` + Object.entries((ko?.company ?? {}) as Record<string, string>).filter(([, v]) => v).map(([k, v]) => `- ${k}: ${v}`).join('\n'),
     `# 진단 목적·배경 (고객 측 작성)\n` + (purposes ?? []).map((p) => `## ${p.author_role ?? ''}\n목적: ${p.purpose ?? ''}\n배경: ${p.background ?? ''}\n기대: ${p.expectation ?? ''}`).join('\n'),
+    `# 초기 이슈 가설 (인터뷰 직후, 설문·자료로 확인할 것)\n` + (hyps ?? []).map((h) => `- ${h.title} / 근거: ${h.basis ?? ''} / 확인할 것: ${h.to_verify ?? ''}`).join('\n') +
+      ((hcmts ?? []).length ? `\n컨설턴트 의견: ` + (hcmts ?? []).map((c) => `[${(c as unknown as { hypotheses?: { title?: string } }).hypotheses?.title ?? ''}] ${c.body}`).join(' / ') : ''),
     `# 컨설턴트 메모 (HCG 판단 · 근거 해석에 참고)\n` + (hnotes ?? []).map((n) => `- [${n.target_type} ${n.target_label ?? ''}] ${n.body}`).join('\n'),
     `# 이미 고객 확인 중이거나 확정·제외한 이슈 (같은 이슈를 다시 만들지 않습니다)\n` + (kept ?? []).map((k) => `- (${k.status}) ${k.title}${k.reply ? ` / 고객 답변: ${k.reply}` : ''}`).join('\n'),
     `# HCG 이슈 라이브러리 (참고)\n` + (lib ?? []).map((l) => `- ${l.id} [${l.domain_id}] ${l.title} | 신호: ${l.signals} | 근인: ${l.root_causes} | 처방: ${l.prescriptions}`).join('\n'),
@@ -98,3 +103,38 @@ serve(async (req) => {
   if (!['published', 'closed'].includes(d?.status ?? '')) await admin.from('diagnoses').update({ status: 'review' }).eq('id', diagnosis_id);
   return { ok: true };
 });
+
+/** 초기 이슈 가설: 킥오프 + 검수된 인터뷰 요약 → 가설 5~8개. HCG만 만들 수 있다 */
+async function makeHypotheses(diagnosis_id: string, isHcg: boolean) {
+  if (!isHcg) throw new HttpError(403, 'forbidden', '초기 가설은 HCG 컨설턴트가 만듭니다.');
+  const { data: d } = await admin.from('diagnoses').select('title, kind, modules, orgs(name, industry, employee_count)').eq('id', diagnosis_id).single();
+  const topicMods = d?.kind === 'ax' ? ['ax'] : d?.kind === 'health' ? ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9'] : ((d?.modules as string[]) ?? []);
+  const { data: topics } = await admin.from('issue_topics').select('id, module_name, name, description').in('module', topicMods).order('sort');
+  const { data: ko } = await admin.from('diag_kickoff').select('company').eq('diagnosis_id', diagnosis_id).maybeSingle();
+  const { data: purposes } = await admin.from('kickoff_notes').select('author_role, purpose, background, expectation').eq('diagnosis_id', diagnosis_id);
+  const { data: recs } = await admin.from('interview_records').select('code, track, mode, label, summary').eq('diagnosis_id', diagnosis_id).eq('status', 'done');
+  const { data: invites } = await admin.from('interview_invites').select('track, label, summary').eq('diagnosis_id', diagnosis_id).eq('status', 'done');
+  if (!(recs ?? []).length && !(invites ?? []).length) throw new HttpError(422, 'NO_INTERVIEW', '검수를 마친 인터뷰가 없습니다. 인터뷰 요약을 검수한 뒤 다시 실행해 주세요.');
+  // deno-lint-ignore no-explicit-any
+  const org = (d as any)?.orgs ?? {};
+  const input = [
+    `# 고객사: ${org.name ?? ''} (${org.industry ?? ''}, 직원 약 ${org.employee_count ?? '-'}명) / 진단: ${d?.title}`,
+    `# 회사 기본 정보\n` + Object.entries((ko?.company ?? {}) as Record<string, string>).filter(([, v]) => v).map(([k, v]) => `- ${k}: ${v}`).join('\n'),
+    `# 진단 목적·배경 (고객 측 작성)\n` + (purposes ?? []).map((p) => `## ${p.author_role ?? ''}\n목적: ${p.purpose ?? ''}\n배경: ${p.background ?? ''}\n기대: ${p.expectation ?? ''}`).join('\n'),
+    `# 인터뷰 요약 (검수 완료)\n` + (recs ?? []).map((r) => `## ${r.track} ${r.label ?? r.code} (${r.mode === 'visit' ? '방문' : '서면'})\n${JSON.stringify(r.summary)}`).join('\n') + '\n' +
+      (invites ?? []).map((i) => `## ${i.track} ${i.label} (AI 채팅)\n${JSON.stringify(i.summary)}`).join('\n'),
+  ].join('\n\n');
+  const r = await callClaude({ model: MODEL_SMART, maxTokens: 6000, system: hypothesesSystem(d?.kind ?? 'health', topics ?? []), content: [{ type: 'text', text: input }], timeoutMs: 140000, effort: 'medium' });
+  await ledger(diagnosis_id, 'hypotheses', r);
+  // deno-lint-ignore no-explicit-any
+  const out = parseJson<{ hypotheses?: any[] }>(r.text);
+  const ids = new Set((topics ?? []).map((t) => t.id));
+  // AI가 만든 가설만 바꾸고, 컨설턴트가 직접 추가한 가설은 둔다
+  await admin.from('hypotheses').delete().eq('diagnosis_id', diagnosis_id).eq('origin', 'ai');
+  const rows = (out.hypotheses ?? []).filter((h) => h?.title).map((h, i) => ({
+    diagnosis_id, topic_id: ids.has(h.topic_id) ? h.topic_id : null, title: h.title, basis: h.basis ?? null,
+    evidence: Array.isArray(h.evidence) ? h.evidence : [], to_verify: h.to_verify ?? null, origin: 'ai', sort: i + 1,
+  }));
+  if (rows.length) await admin.from('hypotheses').insert(rows);
+  return { ok: true, count: rows.length };
+}

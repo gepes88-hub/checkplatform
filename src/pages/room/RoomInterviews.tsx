@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronDown, Copy, FileText, Loader2, Plus, Sparkles, Trash2, Upload, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ChevronDown, Copy, FileText, Lightbulb, Loader2, Plus, Trash2, Upload, X } from 'lucide-react';
+import { AiBot, AiTag } from '../../components/AiMark';
 import { supabase, q, fn } from '../../lib/supabase';
 import { cx, fmtDate, fmtTime } from '../../lib/format';
 import { TRACK_LABEL, type Domain, type InterviewRecord, type RecordStatus, type RecordSummary, type Track } from '../../lib/types';
@@ -70,11 +72,12 @@ export default function RoomInterviews() {
       <div className="min-w-0 flex flex-col gap-3">
         <div className="flex items-end justify-between gap-4 flex-wrap">
           <div>
-            <div className="text-[11px] font-semibold text-fuchsia-600 tracking-wide">STEP 5 · 인터뷰</div>
+            <div className="text-[11px] font-semibold text-fuchsia-600 tracking-wide">STEP 3 · 인터뷰</div>
             <h1 className="text-[22px] font-bold mt-0.5">인터뷰 {list.length}명 · 완료 {list.filter((r) => r.status === 'done').length}명</h1>
             <p className="text-[12.5px] text-slate-500 mt-0.5">방문 인터뷰는 HCG가 녹취록을, 서면 인터뷰는 회사가 회수한 답변서를 올립니다. 둘 다 텍스트로 올리면 같은 방식으로 요약·검수됩니다.</p>
           </div>
           <div className="flex gap-2">
+            {isHcg && !diag.settings.hyp_open && <Link to="../hypotheses" relative="path" className="text-[12px] font-semibold text-amber-800 bg-amber-50 ring-1 ring-amber-200 hover:bg-amber-100 rounded-lg px-3 py-2 inline-flex items-center gap-1"><Lightbulb size={13} />인터뷰 종료 · 초기 가설</Link>}
             <QuestionnaireMenu onPick={questionnaire} />
             <button onClick={() => setAdding(true)} className="text-[12px] font-semibold text-white grad-btn rounded-lg px-3 py-2 inline-flex items-center gap-1"><Plus size={13} />인터뷰 대상 추가</button>
           </div>
@@ -204,7 +207,7 @@ function RecordPanel({ r, onChange, toast }: { r: InterviewRecord; onChange: () 
               <Button size="sm" className="flex-1" loading={busy === 'up'} disabled={!text.trim()} onClick={() => upload(text, 'text')}>{isHcg ? '올리고 AI 요약' : '올리기'}</Button>
             </div>
             {r.status === 'failed' && <div className="text-[11px] text-rose-600 mt-1.5">{r.error} <button onClick={summarize} className="underline ml-1">다시 요약</button></div>}
-            {r.status === 'uploaded' && <button onClick={summarize} className="mt-2 text-[11.5px] text-indigo-600 inline-flex items-center gap-1"><Sparkles size={12} />AI 요약 실행</button>}
+            {r.status === 'uploaded' && <button onClick={summarize} className="mt-2 text-[11.5px] text-indigo-600 inline-flex items-center gap-1"><AiBot size={15} />AI 요약 실행</button>}
           </div>
         )}
         {!canUpload && ['planned', 'sent'].includes(r.status) && <div className="rounded-xl bg-slate-50 ring-1 ring-slate-200 p-3 text-slate-600">HCG 컨설턴트가 방문 인터뷰를 진행한 뒤 녹취록을 올립니다.</div>}
@@ -212,7 +215,7 @@ function RecordPanel({ r, onChange, toast }: { r: InterviewRecord; onChange: () 
         {!isHcg && r.status === 'review' && <div className="rounded-xl bg-slate-50 ring-1 ring-slate-200 p-3 text-slate-600"><b className="text-slate-800">HCG가 요약을 검수하고 있습니다.</b> 검수가 끝나면 익명 요약이 이곳에 보입니다.</div>}
 
         {s && (isHcg || r.status === 'done') && (
-          <SummaryView s={s} edit={isHcg && r.status === 'review'} onEdit={setDraft} />
+          <SummaryView s={s} edit={isHcg && r.status === 'review'} onEdit={setDraft} ai={isHcg ? (r.status === 'review' ? 'AI 요약 초안 · 검수 전' : 'AI 요약 · 검수 완료') : undefined} />
         )}
         {isHcg && s && <HcgNotes diagId={r.diagnosis_id} target="interview" targetId={r.id} label={`${r.code} ${r.label ?? ''}`.trim()} />}
         {isHcg && tr.data && (
@@ -231,11 +234,12 @@ function RecordPanel({ r, onChange, toast }: { r: InterviewRecord; onChange: () 
   );
 }
 
-function SummaryView({ s, edit, onEdit }: { s: RecordSummary; edit: boolean; onEdit: (s: RecordSummary) => void }) {
+function SummaryView({ s, edit, onEdit, ai }: { s: RecordSummary; edit: boolean; onEdit: (s: RecordSummary) => void; ai?: string }) {
   const domains = useQuery({ queryKey: ['domains'], queryFn: () => q<Domain[]>(supabase.from('domains').select('*').order('sort')) });
   const dname = (id: string) => domains.data?.find((d) => d.id === id)?.name ?? id;
   return (
     <div className="space-y-3">
+      {ai && <AiTag label={ai} />}
       <div className="rounded-xl bg-gradient-to-br from-violet-50 to-fuchsia-50 ring-1 ring-violet-100 p-3">
         <div className="text-[10.5px] font-semibold text-violet-600">한 줄 요약{edit && ' · 고칠 수 있습니다'}</div>
         {edit ? <textarea value={s.one_line} onChange={(e) => onEdit({ ...s, one_line: e.target.value })} className="w-full bg-transparent font-semibold mt-0.5 resize-none outline-none" rows={2} />

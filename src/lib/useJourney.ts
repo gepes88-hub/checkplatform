@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase, q } from './supabase';
 import { STAGES, isPaid, weekOf, type StageKey } from './journey';
-import type { Diagnosis, DiagIssue, DocRequest, InterviewRecord, Invite, Kickoff, KickoffNote } from './types';
+import type { Diagnosis, DiagIssue, DocRequest, Hypothesis, InterviewRecord, Invite, Kickoff, KickoffNote } from './types';
 
 export type StageState = 'done' | 'now' | 'next' | 'lock' | 'sample';
 export interface StageView { key: StageKey; label: string; to: string; state: StageState; progress: number; sub: string }
@@ -30,6 +30,9 @@ export function useDiagIssues(diagId: string, enabled = true) {
 export function useHasAnalysis(diagId: string, enabled = true) {
   return useQuery({ queryKey: ['an-exists', diagId], enabled, queryFn: async () => { const { count } = await supabase.from('analyses').select('diagnosis_id', { count: 'exact', head: true }).eq('diagnosis_id', diagId); return (count ?? 0) > 0; } });
 }
+export function useHypotheses(diagId: string, enabled = true) {
+  return useQuery({ queryKey: ['hyps', diagId], enabled, queryFn: () => q<Hypothesis[]>(supabase.from('hypotheses').select('*').eq('diagnosis_id', diagId).order('sort')) });
+}
 export function useInvites(diagId: string, enabled = true) {
   return useQuery({ queryKey: ['invites', diagId], enabled, queryFn: () => q<Invite[]>(supabase.from('interview_invites').select('*').eq('diagnosis_id', diagId).order('created_at')) });
 }
@@ -46,6 +49,7 @@ export function useJourney(diag: Diagnosis) {
   const iq = useInterviewQCount(diag.id, paid);
   const iss = useDiagIssues(diag.id, paid);
   const hasAn = useHasAnalysis(diag.id, paid);
+  const hy = useHypotheses(diag.id, paid);
   const week = weekOf(diag);
 
   const units = diag.settings.segments?.unit ?? [];
@@ -84,6 +88,12 @@ export function useJourney(diag: Diagnosis) {
       case 'design': {
         const done = units.length > 0 && iqN > 0;
         return { ...s, state: done ? 'done' : 'now', progress: (units.length ? 50 : 0) + (iqN ? 50 : 0), sub: `조직 ${units.length}개 · 인터뷰 ${iqN}문항` };
+      }
+      case 'hypotheses': {
+        const n = hy.data?.length ?? 0;
+        const open = Boolean(diag.settings.hyp_open);
+        const st: StageState = open ? 'done' : ivTotal && ivDone === ivTotal ? 'now' : 'next';
+        return { ...s, state: st, progress: open ? 100 : n ? 60 : 0, sub: open ? `가설 ${n}개` : n ? `가설 ${n}개 · 공개 전` : '인터뷰 종료 후' };
       }
       case 'stats': {
         const has = Boolean(hasAn.data);

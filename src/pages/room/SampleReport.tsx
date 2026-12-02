@@ -34,7 +34,7 @@ export default function SampleReport() {
   return (
     <div className="grid lg:grid-cols-[200px_minmax(0,1fr)] xl:grid-cols-[200px_minmax(0,1fr)_260px] gap-4">
       <aside className="flex flex-col gap-1.5">
-        <div className="text-[11px] font-semibold text-fuchsia-600 tracking-wide">STEP 7 · 보고서 · 샘플</div>
+        <div className="text-[11px] font-semibold text-fuchsia-600 tracking-wide">STEP 8 · 보고서 · 샘플</div>
         <div className="text-[11.5px] text-slate-500 mb-1">가상 기업 (주)샘플테크 · {title}</div>
         {/* 보고서는 1부(진단 결과)와 2부(개선 방향)로 나뉜다 */}
         {PARTS.map(([label, sub, from, to]) => (

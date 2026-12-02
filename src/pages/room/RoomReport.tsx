@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, BadgeCheck, FileText, Printer, RotateCw, ShieldCheck, Sparkles } from 'lucide-react';
+import { ArrowRight, BadgeCheck, FileText, Printer, RotateCw, ShieldCheck } from 'lucide-react';
 import { supabase, q, fn } from '../../lib/supabase';
 import { cx, fmtTime } from '../../lib/format';
 import type { Analysis, Domain, MaturityArea, MaturityScore, Module, Report, ReportIssue } from '../../lib/types';
@@ -13,6 +13,7 @@ import SampleReport from './SampleReport';
 import { publishedTree } from '../../lib/issueTree';
 import { withLiveIssues } from '../../lib/issues';
 import { useDiagIssues } from '../../lib/useJourney';
+import { AiBot, AiTag } from '../../components/AiMark';
 
 const SRC: Record<string, string> = { survey: '설문', interview: '인터뷰', document: '제도 문서', data: 'HR 데이터' };
 const CERT_TONE: Record<string, 'emerald' | 'indigo' | 'slate'> = { 확실: 'emerald', '가능성 높음': 'indigo', '통상 그러함': 'slate' };
@@ -76,7 +77,7 @@ function RealReport() {
             <Empty icon={<ShieldCheck size={18} />} title="HCG 컨설턴트가 검수하고 있습니다">초안이 만들어졌습니다. 검수가 끝나 발행되면 이곳에서 볼 수 있습니다.</Empty>
           ) : (
             <Empty icon={<FileText size={18} />} title="아직 보고서가 없습니다"
-              action={<Button onClick={generate} loading={busy === 'gen'} disabled={!an.data}><Sparkles size={14} />보고서 초안 만들기</Button>}>
+              action={<Button onClick={generate} loading={busy === 'gen'} disabled={!an.data}><AiBot size={16} />보고서 초안 만들기</Button>}>
               {an.data ? '설문 분석 · 인터뷰 요약 · 제도 문서 점검을 종합해 이슈와 개선 방향을 정리합니다 (1~2분).' : '먼저 [분석·검수]에서 교차 분석을 실행해 주세요.'}
             </Empty>
           )}
@@ -103,7 +104,7 @@ function RealReport() {
             <Button variant="secondary" onClick={() => window.print()}><Printer size={14} />인쇄·PDF</Button>
           </div>} />
         <ErrorBox error={err} />
-        {r.status === 'draft' && <div className="mb-4 rounded-xl bg-violet-50 text-violet-900 text-sm px-4 py-3">HCG 검수용 초안입니다. 내용을 확인한 뒤 발행하면 고객사가 볼 수 있습니다.</div>}
+        {r.status === 'draft' && <div className="mb-4 rounded-xl bg-violet-50 text-violet-900 text-sm px-4 py-3 flex items-center gap-2"><AiTag label="AI 초안" />HCG 검수용 초안입니다. 내용을 확인한 뒤 발행하면 고객사가 볼 수 있습니다.</div>}
 
         <PartTabs part={part} onChange={setPart} />
 

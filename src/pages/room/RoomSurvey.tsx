@@ -29,7 +29,7 @@ export default function RoomSurvey() {
 
   return (
     <>
-      <div className="text-[11px] font-semibold text-violet-600 tracking-wide">STEP 3 · 설문</div>
+      <div className="text-[11px] font-semibold text-violet-600 tracking-wide">STEP 5 · 설문</div>
       <RoomTitle title="직원 설문" sub="링크 하나로 전 직원이 익명 응답합니다. 이름·이메일·IP는 저장하지 않습니다."
         right={diag.survey_open ? <Button variant="secondary" onClick={() => setOpen(false)}>설문 닫기</Button> : <Button onClick={() => setOpen(true)} disabled={!units.length}>응답 받기 시작</Button>} />
       {!units.length && <div className="mb-5 rounded-xl bg-amber-50 text-amber-900 text-sm px-4 py-3">먼저 [진단 설계]에서 조직 구분을 등록해 주세요.</div>}

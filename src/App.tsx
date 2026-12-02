@@ -19,6 +19,7 @@ import RoomSurvey from './pages/room/RoomSurvey';
 import RoomInterviews from './pages/room/RoomInterviews';
 import RoomKickoff from './pages/room/RoomKickoff';
 import RoomStats from './pages/room/RoomStats';
+import RoomHypotheses from './pages/room/RoomHypotheses';
 import RoomReport from './pages/room/RoomReport';
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -48,6 +49,7 @@ export default function App() {
         <Route path="survey" element={<RoomSurvey />} />
         <Route path="stats" element={<RoomStats />} />
         <Route path="interviews" element={<RoomInterviews />} />
+        <Route path="hypotheses" element={<RoomHypotheses />} />
         <Route path="documents" element={<Navigate to="../kickoff?tab=docs" replace />} />
         <Route path="analysis" element={<RoomReview />} />
         <Route path="report" element={<RoomReport />} />

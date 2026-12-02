@@ -31,6 +31,7 @@ export default function RoomHome() {
   if (!units.length) client.push({ tag: '설계', tone: 'violet', title: <>조직 구분과 <b>조직별 인원</b>을 등록해 주세요</>, sub: '설문 응답률과 조직별 분석의 기준이 됩니다', to: 'design?tab=survey', cta: '등록하기' });
   const left = j.docs.filter((r) => r.status === 'requested').length;
   if (left) client.push({ tag: '자료', tone: 'indigo', title: <>요청 자료 <b>{left}건</b>이 남았습니다</>, sub: `전체 ${j.docs.length}건 중 ${j.docIn}건 제출`, to: 'kickoff?tab=docs', cta: '올리기' });
+  if (diag.settings.hyp_open && j.views.find((v) => v.key === 'survey')?.state !== 'done' && !isHcg) client.push({ tag: '초기 가설', tone: 'amber', title: <>인터뷰로 세운 <b>초기 이슈 가설</b>을 확인해 주세요</>, sub: '설문과 자료로 하나씩 확인합니다', to: 'hypotheses', cta: '보기' });
   const asks = j.issues.filter((x) => x.status === 'asking').length;
   if (asks && !isHcg) client.push({ tag: '이슈 확인', tone: 'rose', title: <>HCG가 확인을 요청한 이슈 <b>{asks}건</b></>, sub: '답변이나 자료를 보내 주시면 이슈를 확정합니다', to: 'analysis', cta: '답변하기' });
   if (!diag.survey_open && j.resp === 0) client.push({ tag: '설문', tone: 'violet', title: <>직원 설문을 <b>배포</b>해 주세요</>, sub: '링크·QR을 사내 공지로 보내면 됩니다', to: 'survey', cta: '설문 열기' });
@@ -45,6 +46,7 @@ export default function RoomHome() {
   if (toReview) hcg.push({ tag: '검토', tone: 'violet', title: <>올라온 자료 <b>{toReview}건 검토</b></>, sub: `확인 완료 ${j.docDone} / ${j.docs.length}건`, to: 'kickoff?tab=docs' });
   const recReview = j.records.filter((r) => r.status === 'review').length;
   if (recReview) hcg.push({ tag: '검수', tone: 'violet', title: <>인터뷰 요약 <b>{recReview}건 검수</b></>, sub: '검수해야 분석에 반영됩니다', to: 'interviews' });
+  if (!diag.settings.hyp_open && j.ivTotal > 0 && j.ivDone === j.ivTotal) hcg.push({ tag: '가설', tone: 'rose', title: <>인터뷰 종료 · <b>초기 가설 공개</b></>, sub: '인터뷰가 모두 끝났습니다. AI 가설에 의견을 달아 공개하세요', to: 'hypotheses' });
   const recUp = j.records.filter((r) => r.status === 'uploaded' || r.status === 'failed').length;
   if (recUp) hcg.push({ tag: '요약', tone: 'indigo', title: <>인터뷰 기록 <b>{recUp}건 요약</b></>, to: 'interviews' });
   j.records.filter((r) => r.mode === 'visit' && r.status === 'planned' && r.scheduled_at && new Date(r.scheduled_at).getTime() > Date.now() - 86400000)

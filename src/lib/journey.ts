@@ -1,16 +1,17 @@
-// 진단 여정: 결제·확정 → 킥오프(기본 정보·목적·자료) → 진단 설계 → 설문 → 설문 통계 → 인터뷰 → 분석 → 보고서
+// 진단 여정: 결제·확정 → 킥오프(기본 정보·목적·자료) → 진단 설계 → 인터뷰 → 초기 가설 → 설문 → 설문 통계 → 분석 → 보고서
 import type { Diagnosis } from './types';
 
-export type StageKey = 'pay' | 'kickoff' | 'design' | 'survey' | 'stats' | 'interviews' | 'analysis' | 'report';
+export type StageKey = 'pay' | 'kickoff' | 'design' | 'interviews' | 'hypotheses' | 'survey' | 'stats' | 'analysis' | 'report';
 export interface StageDef { key: StageKey; label: string; to: string; weeks: [number, number] }
 
 export const STAGES: StageDef[] = [
   { key: 'pay', label: '결제·확정', to: 'pay', weeks: [0, 0] },
   { key: 'kickoff', label: '킥오프', to: 'kickoff', weeks: [1, 2] },
   { key: 'design', label: '진단 설계', to: 'design', weeks: [1, 1] },
+  { key: 'interviews', label: '인터뷰', to: 'interviews', weeks: [1, 2] },
+  { key: 'hypotheses', label: '초기 가설', to: 'hypotheses', weeks: [2, 2] },
   { key: 'survey', label: '설문', to: 'survey', weeks: [2, 3] },
   { key: 'stats', label: '설문 통계', to: 'stats', weeks: [3, 3] },
-  { key: 'interviews', label: '인터뷰', to: 'interviews', weeks: [2, 3] },
   { key: 'analysis', label: '분석', to: 'analysis', weeks: [3, 4] },
   { key: 'report', label: '보고서', to: 'report', weeks: [4, 4] },
 ];
@@ -49,5 +50,5 @@ export const kindLabel = (d: { kind: string; modules: string[] }, modNames?: (id
 export const TRACK_CODE: Record<string, string> = { exec: 'E', leader: 'L', staff: 'S' };
 
 /** 대화 태그: 어느 화면에서 쓴 글인지 (경로의 단계 이름) */
-export const TAG_LABEL: Record<string, string> = { home: '홈', pay: '결제', kickoff: '킥오프', design: '진단 설계', survey: '설문', stats: '설문 통계', interviews: '인터뷰', analysis: '분석', report: '보고서' };
+export const TAG_LABEL: Record<string, string> = { home: '홈', pay: '결제', kickoff: '킥오프', design: '진단 설계', hypotheses: '초기 가설', survey: '설문', stats: '설문 통계', interviews: '인터뷰', analysis: '분석', report: '보고서' };
 export const tagFromPath = (path = typeof window !== 'undefined' ? window.location.pathname : '') => path.split('/')[3] || 'home';
