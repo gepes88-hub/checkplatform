@@ -9,6 +9,7 @@ import { useRoom, logAccess } from '../../components/secure/SecureRoom';
 import { postMessage } from '../../components/secure/Thread';
 import { useJourney } from '../../lib/useJourney';
 import { useSession } from '../../state/session';
+import { buildTree, sizeOf, srcCount, type KeyNode } from '../../lib/issueTree';
 import { Button, Card, Empty, ErrorBox, Modal, Tabs, inputCls, useToast } from '../../components/ui';
 import { MaturityBar } from '../../components/charts';
 import RoomAnalysis, { useAnalysis } from './RoomAnalysis';
@@ -20,7 +21,6 @@ const SRC: { key: string; label: string; ring: string; bg: string; text: string;
   { key: 'interview', label: '인터뷰', ring: 'ring-fuchsia-200', bg: 'bg-fuchsia-50/50', text: 'text-fuchsia-700', chip: 'bg-fuchsia-500' },
   { key: 'data', label: '데이터', ring: 'ring-emerald-200', bg: 'bg-emerald-50/50', text: 'text-emerald-700', chip: 'bg-emerald-500' },
 ];
-const srcCount = (x: ReportIssue) => new Set((x.evidence ?? []).map((e) => e.source)).size;
 
 export default function RoomReview() {
   const { diag, isHcg } = useRoom();
@@ -86,22 +86,15 @@ function IssueBoard() {
   const [sel, setSel] = useState(0);
   const [note, setNote] = useState('');
   const [adding, setAdding] = useState(false);
-  const [nw, setNw] = useState({ title: '', finding: '' });
+  const [nw, setNw] = useState({ title: '', finding: '', key: '' });
 
   const sections = rep.data?.sections;
-  const keyTitles = new Set((sections?.key_issues ?? []).map((x) => x.title));
-  // 핵심 이슈 + 전체 이슈를 제목으로 합친다. 근거가 한쪽에만 있으면 그쪽 근거를 쓴다
-  const issues = useMemo(() => {
-    const keys = sections?.key_issues ?? [];
-    const all = sections?.issues ?? [];
-    const byTitle = new Map<string, ReportIssue>();
-    [...keys, ...all].forEach((x) => {
-      const prev = byTitle.get(x.title);
-      byTitle.set(x.title, prev ? { ...x, ...prev, evidence: prev.evidence?.length ? prev.evidence : x.evidence, review: prev.review ?? x.review, hcg_note: prev.hcg_note ?? x.hcg_note } : x);
-    });
-    return [...byTitle.values()].sort((a, b) => srcCount(b) - srcCount(a) || (b.severity ?? 0) - (a.severity ?? 0));
-  }, [sections]);
-  const cur = issues[sel];
+  const tree = useMemo(() => buildTree(sections), [sections]);
+  const issues = tree.all;
+  const newFormat = (sections?.issues ?? []).some((x) => x.key_id);
+  const [keyFocus, setKeyFocus] = useState<string | null>(null);
+  const cur = keyFocus ? undefined : issues[sel];
+  const curKey = keyFocus ? tree.keys.find((k) => k.id === keyFocus) : undefined;
   useEffect(() => { setNote(cur?.hcg_note ?? ''); }, [cur?.title]); // eslint-disable-line react-hooks/exhaustive-deps
   const reviewed = issues.filter((x) => x.review).length;
   const isPub = rep.data?.status === 'published';
@@ -124,16 +117,18 @@ function IssueBoard() {
     await qc.invalidateQueries({ queryKey: ['report', diag.id] });
   };
   const reviewer = profile?.full_name || profile?.email?.split('@')[0] || 'HCG';
+  const moveTo = async (keyId: string) => { if (cur) await save((x) => ({ ...x, key_id: keyId || null }), (x) => x.title === cur.title); };
+  const pick = (i: number) => { setKeyFocus(null); setSel(i); };
   const decide = async (review: 'confirmed' | 'hold') => {
     if (!cur) return;
     await save((x) => ({ ...x, review, hcg_note: note.trim() || undefined, reviewed_at: new Date().toISOString(), reviewed_by: reviewer }), (x) => x.title === cur.title);
     const nextIdx = issues.findIndex((x, i) => i > sel && !x.review);
-    if (nextIdx >= 0) setSel(nextIdx);
+    if (nextIdx >= 0) pick(nextIdx);
   };
   const addIssue = async () => {
     if (!nw.title.trim()) return;
-    await save((x) => x, () => false, { title: nw.title.trim(), domain_id: '', finding: nw.finding.trim(), evidence: [], certainty: '확실', severity: 3, impact: 3, review: 'confirmed', hcg_note: undefined, origin: 'hcg', reviewed_at: new Date().toISOString(), reviewed_by: reviewer });
-    setAdding(false); setNw({ title: '', finding: '' });
+    await save((x) => x, () => false, { title: nw.title.trim(), domain_id: '', finding: nw.finding.trim(), evidence: [], certainty: '확실', severity: 3, impact: 3, review: 'confirmed', hcg_note: undefined, origin: 'hcg', reviewed_at: new Date().toISOString(), reviewed_by: reviewer, key_id: newFormat ? nw.key || null : undefined });
+    setAdding(false); setNw({ title: '', finding: '', key: '' });
   };
   const publish = async () => {
     setBusy('pub'); setErr(null);
@@ -143,7 +138,7 @@ function IssueBoard() {
       if (r1.error) throw r1.error;
       await supabase.from('diagnoses').update({ status: 'published', survey_open: false }).eq('id', diag.id);
       await logAccess(diag.id, 'publish');
-      await postMessage(diag.id, `HCG 검수가 끝났습니다. 확정 이슈 ${issues.filter((x) => x.review === 'confirmed').length}개를 담은 진단 보고서를 공개했습니다.`, 'system');
+      await postMessage(diag.id, `HCG 검수가 끝났습니다. 핵심 이슈 ${tree.keys.filter((k) => k.children.some((x) => x.review === 'confirmed')).length}개 · 세부 이슈 ${issues.filter((x) => x.review === 'confirmed').length}개를 담은 진단 보고서를 공개했습니다.`, 'system');
       await qc.invalidateQueries({ queryKey: ['report', diag.id] }); refresh(); toast('검수를 마치고 고객에게 공개했습니다');
     } catch (e) { setErr(e); } finally { setBusy(null); }
   };
@@ -174,18 +169,28 @@ function IssueBoard() {
       <ErrorBox error={err} />
       <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] gap-3">
         <div className="rounded-2xl bg-white ring-1 ring-slate-200 overflow-hidden flex flex-col">
-          <div className="px-4 py-2.5 text-[11px] font-semibold text-slate-400 border-b border-slate-100 grid grid-cols-[minmax(0,1fr)_100px_52px] gap-2"><span>이슈</span><span>근거 일치</span><span>검수</span></div>
-          {issues.map((x, i) => {
-            const srcs = new Set((x.evidence ?? []).map((e) => e.source));
+          <div className="px-4 py-2.5 text-[11px] font-semibold text-slate-400 border-b border-slate-100 grid grid-cols-[minmax(0,1fr)_100px_52px] gap-2"><span>핵심 이슈 → 세부 이슈 → 현상</span><span>근거 일치</span><span>검수</span></div>
+          {tree.keys.map((k, ki) => {
+            const done = k.children.filter((x) => x.review).length;
             return (
-              <button key={x.title + i} onClick={() => setSel(i)} className={cx('grid grid-cols-[minmax(0,1fr)_100px_52px] gap-2 items-center px-4 py-3 border-b border-slate-50 text-left text-[12.5px]', i === sel ? 'bg-violet-50/70 ring-1 ring-inset ring-violet-300' : 'hover:bg-slate-50')}>
-                <span className="flex items-center gap-2 min-w-0"><span className={cx('w-1.5 h-6 rounded-full shrink-0', (x.severity ?? 0) >= 4 ? 'bg-rose-500' : (x.severity ?? 0) >= 3 ? 'bg-amber-400' : 'bg-slate-300')} />
-                  <span className={cx('font-semibold truncate', x.review === 'hold' && 'line-through text-slate-400')}>{x.title}</span>{keyTitles.has(x.title) && <span className="text-[9.5px] font-bold text-rose-600 bg-rose-50 rounded px-1 shrink-0">KEY</span>}{x.origin === 'hcg' && <span className="text-[9.5px] font-bold text-amber-700 bg-amber-50 rounded px-1 shrink-0">직접</span>}</span>
-                <span className="flex gap-1">{SRC.map((s) => <span key={s.key} className={cx('w-5 h-5 rounded-md text-[9px] font-bold text-white flex items-center justify-center', srcs.has(s.key) ? s.chip : 'bg-slate-100')}>{srcs.has(s.key) ? s.label[0] : ''}</span>)}</span>
-                <span className={cx('text-[10.5px] font-semibold', x.review === 'confirmed' ? 'text-emerald-600' : x.review === 'hold' ? 'text-slate-400' : 'text-violet-600')}>{x.review === 'confirmed' ? '확정' : x.review === 'hold' ? '보류' : '대기'}</span>
-              </button>
+              <div key={k.id} className="border-b border-slate-100">
+                <button onClick={() => setKeyFocus(k.id)} className={cx('w-full text-left px-4 pt-3 pb-2 flex items-start gap-2.5', keyFocus === k.id ? 'bg-violet-50/70' : 'hover:bg-slate-50')}>
+                  <span className="mt-0.5 shrink-0 text-[10px] font-bold text-white bg-slate-900 rounded px-1.5 py-0.5 mono">KEY {ki + 1}</span>
+                  <span className="flex-1 min-w-0"><span className="block text-[13px] font-bold leading-snug">{k.title}</span>
+                    <span className="mt-1 flex items-center gap-2 text-[10.5px] text-slate-500"><SizeBar v={sizeOf(k)} />영향 크기 · 세부 이슈 {k.children.length}개 · 검수 {done}/{k.children.length}</span></span>
+                </button>
+                <div className="pb-2">
+                  {k.children.map((x, ci) => <IssueRow key={x.title} x={x} idx={issues.indexOf(x)} last={ci === k.children.length - 1} active={!keyFocus && issues[sel] === x} onPick={pick} />)}
+                </div>
+              </div>
             );
           })}
+          {tree.others.length > 0 && (
+            <div className="border-b border-slate-100">
+              <div className="px-4 pt-3 pb-1.5 text-[11.5px] font-bold text-slate-500">기타 이슈 <span className="font-normal text-slate-400">— 핵심 이슈에 묶이지 않은 개별 이슈 (보고서 부록)</span></div>
+              <div className="pb-2">{tree.others.map((x, ci) => <IssueRow key={x.title} x={x} idx={issues.indexOf(x)} last={ci === tree.others.length - 1} active={!keyFocus && issues[sel] === x} onPick={pick} />)}</div>
+            </div>
+          )}
           <div className="mt-auto p-4 border-t border-slate-100 text-[11px] text-slate-500 space-y-2">
             <div className="flex items-center gap-3 flex-wrap"><span className="font-semibold text-slate-600">근거</span>{SRC.map((s) => <span key={s.key} className="flex items-center gap-1"><i className={cx('w-2.5 h-2.5 rounded-sm', s.chip)} />{s.label}</span>)}</div>
             <div>근거 출처가 하나뿐인 이슈는 가설에 가깝습니다. 확정한 이슈만 보고서에 들어가고, 보류한 이슈는 빠집니다.</div>
@@ -193,6 +198,7 @@ function IssueBoard() {
           </div>
         </div>
 
+        {curKey && <KeyPanel k={curKey} no={tree.keys.indexOf(curKey) + 1} onPick={(x) => pick(issues.indexOf(x))} />}
         {cur && (
           <div className="rounded-2xl bg-white ring-1 ring-violet-200 shadow-[0_20px_40px_-24px_rgba(124,58,237,.35)] flex flex-col overflow-hidden">
             <div className="px-4 py-3 border-b border-slate-100">
@@ -210,6 +216,12 @@ function IssueBoard() {
                 {cur.domain_id && <span className="text-[10px] text-slate-500">{domName(cur.domain_id)}</span>}
               </div>
               <div className="text-[15px] font-bold mt-1">{cur.title}</div>
+              {newFormat && !isPub && (
+                <label className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] text-slate-500">소속 핵심 이슈
+                  <select value={cur.key_id ?? ''} onChange={(e) => moveTo(e.target.value)} className="text-[11px] border border-slate-200 rounded px-1.5 py-0.5 max-w-[16rem]">
+                    {tree.keys.map((k, i) => <option key={k.id} value={k.id}>KEY {i + 1} · {k.title}</option>)}<option value="">기타 이슈</option>
+                  </select></label>
+              )}
               <p className="text-[12px] text-slate-600 mt-1 leading-relaxed">{cur.finding}</p>
             </div>
             <div className="p-4 grid sm:grid-cols-2 gap-2.5 text-[12px] content-start">
@@ -241,6 +253,7 @@ function IssueBoard() {
         <div className="space-y-3">
           <input className={inputCls} value={nw.title} onChange={(e) => setNw({ ...nw, title: e.target.value })} placeholder="이슈 제목" />
           <textarea className={cx(inputCls, 'h-24')} value={nw.finding} onChange={(e) => setNw({ ...nw, finding: e.target.value })} placeholder="무엇이 문제인지 2~3문장" />
+          {newFormat && <select className={inputCls} value={nw.key} onChange={(e) => setNw({ ...nw, key: e.target.value })}>{tree.keys.map((k, i) => <option key={k.id} value={k.id}>KEY {i + 1} · {k.title}</option>)}<option value="">기타 이슈</option></select>}
           <div className="flex justify-end gap-2"><Button variant="secondary" onClick={() => setAdding(false)}>취소</Button><Button onClick={addIssue}>추가 (확정)</Button></div>
         </div>
       </Modal>
@@ -293,4 +306,62 @@ function ReviewStamp({ x }: { x: ReportIssue }) {
   if (x.review === 'confirmed') return <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 bg-emerald-50 ring-1 ring-emerald-200 rounded-full px-2 py-0.5"><BadgeCheck size={11} />HCG 확정{who && ` · ${who}`}</span>;
   if (x.review === 'hold') return <span className="inline-flex items-center gap-1 font-semibold text-slate-600 bg-slate-100 rounded-full px-2 py-0.5">HCG 보류{who && ` · ${who}`}</span>;
   return <span className="inline-flex items-center gap-1 font-semibold text-amber-700 bg-amber-50 ring-1 ring-amber-200 rounded-full px-2 py-0.5">HCG 검수 대기</span>;
+}
+
+function SizeBar({ v }: { v: number }) {
+  return <span className="inline-flex gap-0.5">{[1, 2, 3, 4, 5].map((i) => <i key={i} className={cx('w-2 h-2 rounded-sm', i <= Math.round(v) ? (v >= 4 ? 'bg-rose-500' : 'bg-amber-400') : 'bg-slate-200')} />)}</span>;
+}
+
+/** 트리의 세부 이슈 줄. 선택하면 3단계(관찰된 현상 = 근거)가 펼쳐진다 */
+function IssueRow({ x, idx, last, active, onPick }: { x: ReportIssue; idx: number; last: boolean; active: boolean; onPick: (i: number) => void }) {
+  const srcs = new Set((x.evidence ?? []).map((e) => e.source));
+  return (
+    <div>
+      <button onClick={() => onPick(idx)} className={cx('w-full grid grid-cols-[minmax(0,1fr)_100px_52px] gap-2 items-center pl-6 pr-4 py-2 text-left text-[12.5px]', active ? 'bg-violet-50/80 ring-1 ring-inset ring-violet-300' : 'hover:bg-slate-50')}>
+        <span className="flex items-center gap-2 min-w-0">
+          <span className="text-slate-300 mono text-[12px] shrink-0">{last ? '└' : '├'}</span>
+          <span className={cx('w-1.5 h-5 rounded-full shrink-0', (x.severity ?? 0) >= 4 ? 'bg-rose-500' : (x.severity ?? 0) >= 3 ? 'bg-amber-400' : 'bg-slate-300')} />
+          <span className={cx('font-semibold truncate', x.review === 'hold' && 'line-through text-slate-400')}>{x.title}</span>
+          {x.origin === 'hcg' && <span className="text-[9.5px] font-bold text-amber-700 bg-amber-50 rounded px-1 shrink-0">직접</span>}
+        </span>
+        <span className="flex gap-1">{SRC.map((s) => <span key={s.key} className={cx('w-5 h-5 rounded-md text-[9px] font-bold text-white flex items-center justify-center', srcs.has(s.key) ? s.chip : 'bg-slate-100')}>{srcs.has(s.key) ? s.label[0] : ''}</span>)}</span>
+        <span className={cx('text-[10.5px] font-semibold', x.review === 'confirmed' ? 'text-emerald-600' : x.review === 'hold' ? 'text-slate-400' : 'text-violet-600')}>{x.review === 'confirmed' ? '확정' : x.review === 'hold' ? '보류' : '대기'}</span>
+      </button>
+      {active && !!x.evidence?.length && (
+        <ul className="pl-14 pr-4 pb-2 pt-0.5 space-y-1">
+          {x.evidence.slice(0, 4).map((e, i) => { const s = SRC.find((z) => z.key === e.source); return (
+            <li key={i} className="flex gap-1.5 text-[11px] text-slate-600"><span className="text-slate-300 mono">·</span><span className={cx('shrink-0 font-bold', s?.text)}>{s?.label}</span><span className="truncate">{e.text}</span></li>
+          ); })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** 핵심 이슈를 눌렀을 때: 왜 핵심인지 + 세부 이슈 요약 */
+function KeyPanel({ k, no, onPick }: { k: KeyNode; no: number; onPick: (x: ReportIssue) => void }) {
+  const ev = new Set(k.children.flatMap((x) => (x.evidence ?? []).map((e) => e.source)));
+  return (
+    <div className="rounded-2xl bg-white ring-1 ring-slate-300 flex flex-col overflow-hidden">
+      <div className="px-4 py-3 border-b border-slate-100">
+        <div className="flex items-center justify-between gap-2 mb-2 text-[10.5px]">
+          <span className="inline-flex items-center gap-1 font-semibold text-violet-700 ring-1 ring-violet-200 rounded-full px-2 py-0.5"><Sparkles size={11} />AI 초안 · 핵심 이슈 묶음</span>
+          <span className="text-slate-500">세부 이슈를 검수하면 핵심 이슈가 보고서에 들어갑니다</span>
+        </div>
+        <div className="flex items-center gap-2"><span className="text-[10px] font-bold text-white bg-slate-900 rounded px-1.5 py-0.5 mono">KEY {no}</span><SizeBar v={sizeOf(k)} /><span className="text-[10.5px] text-slate-500">심각도 {k.severity}/5 · 파급 {k.impact}/5</span></div>
+        <div className="text-[16px] font-bold mt-1.5">{k.title}</div>
+        <p className="text-[12.5px] text-slate-600 mt-1 leading-relaxed">{k.finding}</p>
+        <div className="mt-2 flex items-center gap-1.5 text-[11px] text-slate-500">근거 출처 {SRC.map((s) => <span key={s.key} className={cx('w-5 h-5 rounded-md text-[9px] font-bold text-white flex items-center justify-center', ev.has(s.key) ? s.chip : 'bg-slate-100')}>{ev.has(s.key) ? s.label[0] : ''}</span>)}</div>
+      </div>
+      <div className="p-4 space-y-2">
+        <div className="text-[11px] font-semibold text-slate-500">세부 이슈 {k.children.length}</div>
+        {k.children.map((x) => (
+          <button key={x.title} onClick={() => onPick(x)} className="w-full text-left rounded-xl ring-1 ring-slate-200 hover:ring-violet-300 p-3">
+            <div className="flex items-center gap-2"><b className="text-[12.5px] flex-1">{x.title}</b><span className={cx('text-[10.5px] font-semibold', x.review === 'confirmed' ? 'text-emerald-600' : x.review === 'hold' ? 'text-slate-400' : 'text-violet-600')}>{x.review === 'confirmed' ? '확정' : x.review === 'hold' ? '보류' : '검수 대기'}</span></div>
+            <div className="text-[11.5px] text-slate-500 mt-0.5 line-clamp-2">{x.finding}</div>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 }

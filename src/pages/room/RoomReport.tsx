@@ -9,6 +9,7 @@ import { Button, Card, CardHead, Empty, ErrorBox, Pill, Spinner, useToast } from
 import { MaturityBar, posTone } from '../../components/charts';
 import { useAnalysis } from './RoomAnalysis';
 import SampleReport from './SampleReport';
+import { publishedTree } from '../../lib/issueTree';
 
 const SRC: Record<string, string> = { survey: '설문', interview: '인터뷰', document: '제도 문서', data: 'HR 데이터' };
 const CERT_TONE: Record<string, 'emerald' | 'indigo' | 'slate'> = { 확실: 'emerald', '가능성 높음': 'indigo', '통상 그러함': 'slate' };
@@ -54,7 +55,8 @@ function RealReport() {
   // 고객(또는 고객 화면 미리보기)은 발행된 보고서만 본다
   const r = rep.data && (isHcg || rep.data.status === 'published') ? rep.data : null;
   // HCG가 '보류'한 이슈는 보고서에서 뺀다
-  const s = r?.sections ? { ...r.sections, key_issues: r.sections.key_issues?.filter((x) => x.review !== 'hold'), issues: r.sections.issues?.filter((x) => x.review !== 'hold') } : undefined;
+  const s = r?.sections;
+  const tree = publishedTree(s);
 
   if (!r) {
     return (
@@ -128,8 +130,20 @@ function RealReport() {
 
           {/* 3. Key Issues */}
           <Card>
-            <CardHead title={`핵심 이슈 ${s?.key_issues?.length ?? 0}`} right={<span>선정 기준: 구성원 불만의 크기 × 몰입·재직·타 영역 파급</span>} />
-            <div className="p-5 space-y-4">{(s?.key_issues ?? []).map((x, i) => <IssueCard key={i} n={i + 1} issue={x} domName={domName} />)}</div>
+            <CardHead title={`핵심 이슈 ${tree.keys.length}`} right={<span>선정 기준: 구성원 불만의 크기 × 몰입·재직·타 영역 파급</span>} />
+            <div className="p-5 space-y-6">
+              {tree.keys.map((k, i) => (
+                <div key={k.id}>
+                  <div className="flex items-start gap-3">
+                    <span className="shrink-0 text-[11px] font-bold text-white bg-slate-900 rounded-md px-2 py-1 mono">KEY {i + 1}</span>
+                    <div className="min-w-0"><div className="font-bold text-[16px] leading-snug">{k.title}</div><p className="text-sm text-slate-600 mt-1 leading-relaxed">{k.finding}</p></div>
+                  </div>
+                  <div className="mt-3 ml-4 pl-5 border-l-2 border-slate-200 space-y-3">
+                    {k.children.map((x, j) => <IssueCard key={x.title} n={`${i + 1}.${j + 1}`} issue={x} domName={domName} />)}
+                  </div>
+                </div>
+              ))}
+            </div>
           </Card>
 
           {/* 4. 근본 원인 · Say-Do */}
@@ -199,20 +213,24 @@ function RealReport() {
 
           {/* 7. 전체 이슈 · 인터뷰 · 주관식 */}
           <Card>
-            <CardHead title={`이슈 전체 ${s?.issues?.length ?? 0}`} />
+            <CardHead title={`이슈 전체 ${tree.all.length}`} right={<span>핵심 이슈별 세부 이슈 · 기타 이슈</span>} />
             <div className="p-5 overflow-x-auto">
               <table className="text-sm w-full">
-                <thead><tr className="text-xs text-slate-500 text-left"><th className="pb-2">영역</th><th className="pb-2">이슈</th><th className="pb-2">근거 확실성</th><th className="pb-2 text-right">심각도</th><th className="pb-2 text-right">파급</th></tr></thead>
+                <thead><tr className="text-xs text-slate-500 text-left"><th className="pb-2">핵심 이슈</th><th className="pb-2">영역</th><th className="pb-2">이슈</th><th className="pb-2">근거 확실성</th><th className="pb-2 text-right">심각도</th><th className="pb-2 text-right">파급</th></tr></thead>
                 <tbody>
-                  {(s?.issues ?? []).map((x, i) => (
+                  {tree.all.map((x, i) => {
+                    const ki = tree.keys.findIndex((k) => k.children.includes(x));
+                    return (
                     <tr key={i} className="border-t border-slate-100 align-top">
+                      <td className="py-2 pr-3 text-xs whitespace-nowrap">{ki >= 0 ? <span className="font-bold mono">KEY {ki + 1}</span> : <span className="text-slate-400">기타</span>}</td>
                       <td className="py-2 pr-3 text-xs text-slate-500 whitespace-nowrap">{domName(x.domain_id)}</td>
                       <td className="py-2 pr-3"><div className="font-semibold">{x.title}</div><div className="text-xs text-slate-500 mt-0.5">{x.finding}</div></td>
                       <td className="py-2 pr-3"><Pill tone={CERT_TONE[x.certainty] ?? 'slate'}>{x.certainty}</Pill></td>
                       <td className="py-2 text-right num">{x.severity}</td>
                       <td className="py-2 text-right num">{x.impact}</td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -247,11 +265,11 @@ function RealReport() {
   );
 }
 
-function IssueCard({ n, issue, domName }: { n: number; issue: ReportIssue; domName: (id: string) => string }) {
+function IssueCard({ n, issue, domName }: { n: number | string; issue: ReportIssue; domName: (id: string) => string }) {
   return (
     <div className="rounded-xl border border-slate-200 p-4">
       <div className="flex items-start gap-3">
-        <span className="w-7 h-7 rounded-lg bg-rose-50 text-rose-700 font-bold text-sm flex items-center justify-center shrink-0 num">{n}</span>
+        <span className="min-w-7 h-7 px-1.5 rounded-lg bg-rose-50 text-rose-700 font-bold text-[12px] flex items-center justify-center shrink-0 num">{n}</span>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap"><span className="font-semibold">{issue.title}</span><Pill>{domName(issue.domain_id)}</Pill><Pill tone={CERT_TONE[issue.certainty] ?? 'slate'}>근거 {issue.certainty}</Pill></div>
           <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">{issue.finding}</p>
