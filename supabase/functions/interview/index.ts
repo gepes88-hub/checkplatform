@@ -25,6 +25,10 @@ serve(async (req) => {
   const history = async () => (await admin.from('interview_messages').select('role, content, created_at').eq('invite_id', inv.id).order('id')).data ?? [];
 
   const guides = async () => {
+    // 진단 설계에서 고친 문항이 있으면 그것을 쓴다
+    const { data: own } = await admin.from('diag_interview_q').select('domain_id, question, intent, domains(name)').eq('diagnosis_id', inv.diagnosis_id).eq('track', inv.track).order('sort');
+    // deno-lint-ignore no-explicit-any
+    if (own?.length) return own.map((g: any) => ({ domain: g.domains?.name ?? g.domain_id ?? '', question: g.question, intent: g.intent }));
     const mods = ['core', ...((d?.modules as string[]) ?? [])];
     const { data } = await admin.from('interview_guides').select('domain_id, question, intent, sort, domains(name)').eq('track', inv.track).in('module', mods).order('sort');
     // deno-lint-ignore no-explicit-any
@@ -102,7 +106,9 @@ async function summarizeRecord(req: Request, recordId: string) {
     const { data: dg } = await admin.from('diagnoses').select('modules').eq('id', rec.diagnosis_id).single();
     const mods = ['core', ...((dg?.modules as string[]) ?? [])];
     const { data: doms } = await admin.from('domains').select('id').in('module', mods).not('id', 'like', '%.choice').not('id', 'like', '%.open').order('sort');
-    const { data: gs } = await admin.from('interview_guides').select('question').eq('track', rec.track).in('module', mods).order('sort');
+    const { data: own } = await admin.from('diag_interview_q').select('question').eq('diagnosis_id', rec.diagnosis_id).eq('track', rec.track).order('sort');
+    const { data: std } = own?.length ? { data: own } : await admin.from('interview_guides').select('question').eq('track', rec.track).in('module', mods).order('sort');
+    const gs = std;
     const r = await callClaude({
       model: MODEL_SMART, maxTokens: 4000,
       system: recordSummary({ domainIds: (doms ?? []).map((x) => x.id), mode: rec.mode, guides: (gs ?? []).map((g) => g.question) }),

@@ -17,7 +17,8 @@ import RoomReview from './pages/room/RoomReview';
 import RoomDesign from './pages/room/RoomDesign';
 import RoomSurvey from './pages/room/RoomSurvey';
 import RoomInterviews from './pages/room/RoomInterviews';
-import RoomDocuments from './pages/room/RoomDocuments';
+import RoomKickoff from './pages/room/RoomKickoff';
+import RoomStats from './pages/room/RoomStats';
 import RoomReport from './pages/room/RoomReport';
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -42,10 +43,12 @@ export default function App() {
       <Route path="/room/:id" element={<RequireAuth><SecureRoom /></RequireAuth>}>
         <Route index element={<RoomHome />} />
         <Route path="pay" element={<RoomPay />} />
+        <Route path="kickoff" element={<RoomKickoff />} />
         <Route path="design" element={<RoomDesign />} />
         <Route path="survey" element={<RoomSurvey />} />
+        <Route path="stats" element={<RoomStats />} />
         <Route path="interviews" element={<RoomInterviews />} />
-        <Route path="documents" element={<RoomDocuments />} />
+        <Route path="documents" element={<Navigate to="../kickoff?tab=docs" replace />} />
         <Route path="analysis" element={<RoomReview />} />
         <Route path="report" element={<RoomReport />} />
       </Route>

@@ -16,7 +16,7 @@ export function useAnalysis(diagnosisId: string) {
 }
 
 export default function RoomAnalysis() {
-  const { diag, refresh, viewer } = useRoom();
+  const { diag, refresh, viewer, isHcg } = useRoom();
   const qc = useQueryClient();
   const an = useAnalysis(diag.id);
   const [busy, setBusy] = useState(false);
@@ -34,8 +34,11 @@ export default function RoomAnalysis() {
     <div className="relative">
       <Watermark text={`${diag.orgs?.name ?? ''} · ${viewer} · CONFIDENTIAL`} />
       <div className="relative z-10">
-        <RoomTitle title="분석" sub={a ? `최근 분석 ${fmtTime(an.data!.computed_at)} · 숫자는 모두 응답 데이터에서 계산합니다` : '설문 응답이 5건 이상이면 분석할 수 있습니다.'}
-          right={<Button onClick={run} loading={busy}><Play size={14} />{a ? '다시 분석' : '분석 실행'}</Button>} />
+        <div className="text-[11px] font-semibold text-violet-600 tracking-wide">STEP 4 · 설문 통계</div>
+        <RoomTitle title="설문 통계" sub={a ? `최근 집계 ${fmtTime(an.data!.computed_at)} · 숫자는 모두 응답 데이터에서 계산합니다 (AI를 쓰지 않음)` : '설문 응답이 5건 이상이면 집계할 수 있습니다.'}
+          right={isHcg ? <>
+            {a && <Button variant="secondary" onClick={async () => { await supabase.from('diagnoses').update({ settings: { ...diag.settings, stats_shared: !diag.settings.stats_shared } }).eq('id', diag.id); refresh(); }}>{diag.settings.stats_shared ? '고객 공개 중 · 비공개로' : '고객에게 공개'}</Button>}
+            <Button onClick={run} loading={busy}><Play size={14} />{a ? '다시 집계' : '집계 실행'}</Button></> : undefined} />
         <ErrorBox error={err} />
         {an.isLoading ? <Spinner /> : !a ? <Card><Empty icon={<BarChart3 size={18} />} title="아직 분석 결과가 없습니다" /></Card> : (
           <div className="space-y-5 mt-2">

@@ -19,7 +19,10 @@ serve(async (req) => {
   // deno-lint-ignore no-explicit-any
   const items = (rows ?? []).map((r: any) => r.items).filter(Boolean);
   const seg = (d.settings as { segments?: Record<string, unknown> })?.segments ?? {};
-  const segments = Object.fromEntries(Object.entries(seg).map(([k, v]) => [k, k === 'unit' ? (v as { name: string }[]).map((u) => u.name) : v]));
+  // 진단 설계에서 끈 인구통계 항목(demo_off)은 묻지 않는다. 조직(unit)은 항상 묻는다
+  const off = new Set(((d.settings as { demo_off?: string[] })?.demo_off ?? []).filter((k) => k !== 'unit'));
+  const segments = Object.fromEntries(Object.entries(seg).filter(([k, v]) => !off.has(k) && Array.isArray(v) && v.length)
+    .map(([k, v]) => [k, k === 'unit' ? (v as { name: string }[]).map((u) => u.name) : v]));
 
   if (b.action === 'load') {
     return {

@@ -28,6 +28,13 @@ serve(async (req) => {
   const { data: mat } = await admin.from('maturity_scores').select('area_id, element, level, evidence').eq('diagnosis_id', diagnosis_id);
   const mods = ['core', ...((d?.modules as string[]) ?? [])];
   const { data: lib } = await admin.from('issue_library').select('id, domain_id, title, signals, root_causes, prescriptions').in('module', mods);
+  // 표준 이슈 체계 · 킥오프(회사 정보·목적) · 컨설턴트 메모 · 이미 다루고 있는 이슈
+  const topicMods = d?.kind === 'ax' ? ['ax'] : d?.kind === 'health' ? ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9'] : ((d?.modules as string[]) ?? []);
+  const { data: topics } = await admin.from('issue_topics').select('id, module_name, name, description, domain_id').in('module', topicMods).order('sort');
+  const { data: ko } = await admin.from('diag_kickoff').select('company').eq('diagnosis_id', diagnosis_id).maybeSingle();
+  const { data: purposes } = await admin.from('kickoff_notes').select('author_role, purpose, background, expectation').eq('diagnosis_id', diagnosis_id);
+  const { data: hnotes } = await admin.from('hcg_notes').select('target_type, target_label, body').eq('diagnosis_id', diagnosis_id).order('created_at');
+  const { data: kept } = await admin.from('diag_issues').select('title, status, reply').eq('diagnosis_id', diagnosis_id).neq('status', 'draft');
 
   // deno-lint-ignore no-explicit-any
   const org = (d as any)?.orgs ?? {};
@@ -61,14 +68,33 @@ serve(async (req) => {
       return `## ${x.name} (${e?.doc_type ?? ''})\n요지: ${e?.summary ?? ''}\n구조: ${(e?.structure ?? []).map((s: { item: string; value: string }) => `${s.item}=${s.value}`).join('; ')}\nCheck Point: ${(e?.checkpoints ?? []).map((c: { id: string; status: string; note: string }) => `${c.id} ${c.status} ${c.note}`).join('; ')}\n리스크: ${(e?.risks ?? []).join('; ')}`;
     }).join('\n'),
     `# ${d?.kind === 'ax' ? 'AX 수준 (문서·인터뷰 기반, 1~5)' : 'HR Maturity (문서 기반, 1~4)'}\n` + (mat ?? []).map((m) => `- ${m.area_id} / ${m.element}: Lv ${m.level} (${m.evidence})`).join('\n'),
+    `# 회사 기본 정보 (킥오프)\n` + Object.entries((ko?.company ?? {}) as Record<string, string>).filter(([, v]) => v).map(([k, v]) => `- ${k}: ${v}`).join('\n'),
+    `# 진단 목적·배경 (고객 측 작성)\n` + (purposes ?? []).map((p) => `## ${p.author_role ?? ''}\n목적: ${p.purpose ?? ''}\n배경: ${p.background ?? ''}\n기대: ${p.expectation ?? ''}`).join('\n'),
+    `# 컨설턴트 메모 (HCG 판단 · 근거 해석에 참고)\n` + (hnotes ?? []).map((n) => `- [${n.target_type} ${n.target_label ?? ''}] ${n.body}`).join('\n'),
+    `# 이미 고객 확인 중이거나 확정·제외한 이슈 (같은 이슈를 다시 만들지 않습니다)\n` + (kept ?? []).map((k) => `- (${k.status}) ${k.title}${k.reply ? ` / 고객 답변: ${k.reply}` : ''}`).join('\n'),
     `# HCG 이슈 라이브러리 (참고)\n` + (lib ?? []).map((l) => `- ${l.id} [${l.domain_id}] ${l.title} | 신호: ${l.signals} | 근인: ${l.root_causes} | 처방: ${l.prescriptions}`).join('\n'),
   ].join('\n\n');
 
-  const r = await callClaude({ model: MODEL_SMART, maxTokens: 14000, system: reportSystem(d?.kind ?? 'health'), content: [{ type: 'text', text: input }], timeoutMs: 150000, effort: 'medium' });
+  const r = await callClaude({ model: MODEL_SMART, maxTokens: 14000, system: reportSystem(d?.kind ?? 'health', topics ?? []), content: [{ type: 'text', text: input }], timeoutMs: 150000, effort: 'medium' });
   await ledger(diagnosis_id, 'ai-report', r);
   const sections = parseJson<Record<string, unknown>>(r.text);
 
   await admin.from('reports').upsert({ diagnosis_id, sections, status: 'draft', generated_at: new Date().toISOString(), published_at: null, published_by: null });
+
+  // 작업 중인 이슈 목록에 반영: 가설(draft) 상태의 AI 이슈만 바꾸고, 고객 확인 중·확정·제외한 이슈와 컨설턴트가 추가한 이슈는 그대로 둔다
+  // deno-lint-ignore no-explicit-any
+  const gen = ((sections as any).issues ?? []) as any[];
+  const topicIds = new Set((topics ?? []).map((t) => t.id));
+  const keptTitles = new Set((kept ?? []).map((k) => k.title));
+  await admin.from('diag_issues').delete().eq('diagnosis_id', diagnosis_id).eq('status', 'draft').eq('origin', 'ai');
+  const { count: base } = await admin.from('diag_issues').select('id', { count: 'exact', head: true }).eq('diagnosis_id', diagnosis_id);
+  const rows = gen.filter((x) => x?.title && !keptTitles.has(x.title)).map((x, i) => ({
+    diagnosis_id, code: x.id ?? `I${i + 1}`, key_id: x.key_id ?? null, topic_id: topicIds.has(x.topic_id) ? x.topic_id : null,
+    domain_id: x.domain_id || (topics ?? []).find((t) => t.id === x.topic_id)?.domain_id || null, title: x.title, finding: x.finding ?? null,
+    evidence: Array.isArray(x.evidence) ? x.evidence : [], certainty: x.certainty ?? null, severity: x.severity ?? null, impact: x.impact ?? null,
+    library_id: x.library_id ?? null, origin: 'ai', status: 'draft', sort: (base ?? 0) + i + 1,
+  }));
+  if (rows.length) await admin.from('diag_issues').insert(rows);
   if (!['published', 'closed'].includes(d?.status ?? '')) await admin.from('diagnoses').update({ status: 'review' }).eq('id', diagnosis_id);
   return { ok: true };
 });

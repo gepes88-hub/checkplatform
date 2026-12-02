@@ -60,7 +60,7 @@ ${p.checkpoints.map((c) => `- ${c.id} [${c.area}] ${c.text}`).join('\n')}
  "risks":["노무·운영상 위험으로 보이는 점"]}`;
 }
 
-export function reportSystem(kind: string) {
+export function reportSystem(kind: string, topics: { id: string; module_name: string; name: string; description: string | null }[] = []) {
   const isModule = kind === 'module';
   const isAx = kind === 'ax';
   return `당신은 HCG(휴먼컨설팅그룹)의 진단 리포트를 쓰는 시니어 컨설턴트입니다. 고객은 중소·중견기업 경영진입니다.
@@ -79,6 +79,9 @@ ${isAx ? AX_GUIDE : ''}${isAx ? '' : isModule ? '- 모듈 딥진단입니다. �
 이슈 구조 — 3단 이슈 트리 (HCG 방식: 이슈 풀 → 핵심 이슈 선정):
 - 1단 핵심 이슈(key_issues, 2~4개): 여러 세부 이슈가 공통으로 가리키는 본질 문제를 한 문장으로. id 는 K1, K2 … 선정 기준은 ① 구성원 불만의 크기 ② 몰입·재직·다른 영역으로의 파급. finding 에는 왜 핵심인지 2~3문장.
 - 2단 세부 이슈(issues, 보통 6~10개): 제도·운영상의 구체적 문제. key_id 로 소속 핵심 이슈를 지정하고(핵심 이슈마다 2~4개), 어느 핵심 이슈에도 속하지 않는 작은 이슈는 key_id 를 null 로 둡니다(기타 이슈).
+- 세부 이슈마다 아래 HCG 표준 이슈 체계에서 가장 가까운 항목을 topic_id 로 고릅니다. 맞는 항목이 없을 때만 null.
+${topics.map((t) => `  ${t.id} [${t.module_name}] ${t.name}: ${t.description ?? ''}`).join('\n')}
+- 한 항목에 이슈가 여러 개일 수 있고, 근거가 없는 항목은 이슈를 만들지 않습니다.
 - 3단 관찰된 현상(evidence): 세부 이슈마다 출처별 근거를 붙입니다. document(규정·문서 점검), survey(설문 수치), interview(검수된 인터뷰 요약), data(인사 데이터·성숙도). 해당 출처에 근거가 없으면 그 출처는 넣지 않습니다(지어내지 않음).
 - 근거 출처가 많을수록 certainty 를 높게, 하나뿐이면 "통상 그러함" 또는 "가능성 높음"으로 둡니다. severity·impact 는 1~5.
 
@@ -87,7 +90,7 @@ ${isAx ? AX_GUIDE : ''}${isAx ? '' : isModule ? '- 모듈 딥진단입니다. �
  "headline": "진단 결과를 한 문장으로",
  "summary": [{"title":"핵심 메시지","body":"2~3문장"}],
  "key_issues": [{"id":"K1","title":"핵심 이슈(본질 문제 한 문장)","domain_id":"","finding":"왜 핵심인지 2~3문장","certainty":"확실|가능성 높음|통상 그러함","severity":1,"impact":1}],
- "issues": [{"id":"I1","key_id":"K1 또는 null","title":"","domain_id":"","finding":"무엇이 문제인지 2~3문장","evidence":[{"source":"survey|interview|document|data","text":"관찰된 현상·근거(수치 포함)"}],"certainty":"확실|가능성 높음|통상 그러함","severity":1,"impact":1,"library_id":null}],
+ "issues": [{"id":"I1","key_id":"K1 또는 null","topic_id":"표준 이슈 체계 id 또는 null","title":"","domain_id":"","finding":"무엇이 문제인지 2~3문장","evidence":[{"source":"survey|interview|document|data","text":"관찰된 현상·근거(수치 포함)"}],"certainty":"확실|가능성 높음|통상 그러함","severity":1,"impact":1,"library_id":null}],
  "root_cause": {"core":"본질 이슈 한두 문장","chains":[{"cause":"근본 원인","leads_to":["이슈 제목"]}]},
  "say_do": [{"topic":"","say":"구성원 인식","do":"문서·데이터상 실제","gap":"차이의 의미"}],
  "domain_notes": {"영역 id":"한두 문장 해석"},

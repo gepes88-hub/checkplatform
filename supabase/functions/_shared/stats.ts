@@ -9,8 +9,8 @@ export interface StatResponse { id: string; demo: Record<string, string>; answer
 export interface Segments { unit?: { name: string; headcount?: number }[]; [dim: string]: unknown }
 
 export const MIN_CELL = 5;          // 이보다 적으면 그룹 결과를 숨긴다
-const DIMS = ['unit', 'level', 'role', 'tenure', 'age'] as const;
-export const DIM_LABEL: Record<string, string> = { unit: '조직', level: '직급', role: '직책', tenure: '근속', age: '연령' };
+const DIMS = ['unit', 'level', 'role', 'tenure', 'age', 'job', 'gender', 'emp'] as const;
+export const DIM_LABEL: Record<string, string> = { unit: '조직', level: '직급', role: '직책', tenure: '근속', age: '연령', job: '직군', gender: '성별', emp: '고용 형태' };
 
 const r2 = (x: number) => Math.round(x * 100) / 100;
 const r1 = (x: number) => Math.round(x * 10) / 10;

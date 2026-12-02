@@ -3,10 +3,10 @@ export type Track = 'exec' | 'leader' | 'staff';
 
 export interface Profile { id: string; email: string | null; full_name: string | null; is_hcg: boolean }
 export interface Org { id: string; name: string; industry: string | null; employee_count: number | null }
-export interface Segments { unit: { name: string; headcount?: number }[]; level: string[]; role: string[]; tenure: string[]; age: string[] }
+export interface Segments { unit: { name: string; headcount?: number }[]; level: string[]; role: string[]; tenure: string[]; age: string[]; gender?: string[]; job?: string[]; emp?: string[] }
 export interface Diagnosis {
   id: string; org_id: string; code: string; kind: 'health' | 'module' | 'ax'; modules: string[]; title: string; status: DiagStatus;
-  settings: { segments?: Segments; intro?: string }; survey_token: string; survey_open: boolean; due_date: string | null; created_at: string;
+  settings: { segments?: Segments; intro?: string; demo_off?: string[]; stats_shared?: boolean }; survey_token: string; survey_open: boolean; due_date: string | null; created_at: string;
   pay_status: PayStatus; pay_method: 'invoice' | 'card' | null; price_krw: number | null; quote: Quote | null; pay_requested_at: string | null; paid_at: string | null;
   orgs?: Org;
 }
@@ -14,7 +14,7 @@ export type PayStatus = 'unpaid' | 'requested' | 'paid';
 export interface Quote { employees: number; tier: string; lines: { label: string; amount: number }[]; total: number | null; debrief?: boolean; custom: boolean }
 export type DocReqStatus = 'requested' | 'uploaded' | 'done' | 'revise' | 'na';
 export interface DocRequest { id: string; diagnosis_id: string; template_id: string | null; category: '규정' | '데이터' | '조직' | '기타'; title: string; note: string | null; status: DocReqStatus; hcg_note: string | null; due_date: string | null; sort: number; updated_at: string }
-export interface RoomMessage { id: number; diagnosis_id: string; user_id: string | null; kind: 'msg' | 'request' | 'system'; body: string; ref: { type: string; id: string; title: string } | null; resolved: boolean; created_at: string }
+export interface RoomMessage { id: number; diagnosis_id: string; user_id: string | null; kind: 'msg' | 'request' | 'system'; body: string; ref: { type: string; id: string; title: string } | null; resolved: boolean; created_at: string; tag?: string | null }
 export type RecordStatus = 'planned' | 'sent' | 'uploaded' | 'summarizing' | 'review' | 'done' | 'failed';
 export interface RecordSummary { one_line: string; key_points: { domain: string; point: string; quote?: string; tone?: string }[]; themes: string[]; masked?: { from: string; to: string }[]; missed?: string[] }
 export interface InterviewRecord { id: string; diagnosis_id: string; code: string; track: Track; mode: 'visit' | 'written'; label: string | null; scheduled_at: string | null; status: RecordStatus; chars: number | null; summary: RecordSummary | null; error: string | null; created_at: string }
@@ -23,7 +23,7 @@ export interface Item { id: string; domain_id: string; sub: string | null; text:
 export interface Module { id: string; name: string; summary: string | null; ready: boolean; sort: number }
 export interface Invite { id: string; diagnosis_id: string; track: Track; label: string; token: string; status: 'invited' | 'started' | 'done'; summary: InterviewSummary | null; created_at: string; finished_at: string | null }
 export interface InterviewSummary { key_points: { domain: string; point: string; quote?: string; tone?: string }[]; themes: string[]; one_line: string }
-export interface Doc { id: string; diagnosis_id: string; request_id: string | null; name: string; path: string; mime: string | null; status: 'uploaded' | 'extracting' | 'done' | 'failed'; extracted: DocExtract | null; error: string | null; created_at: string }
+export interface Doc { id: string; diagnosis_id: string; request_id: string | null; issue_id?: string | null; name: string; path: string; mime: string | null; status: 'uploaded' | 'extracting' | 'done' | 'failed'; extracted: DocExtract | null; error: string | null; created_at: string }
 export interface DocExtract { doc_type?: string; summary?: string; structure?: { item: string; value: string }[]; maturity?: { area: string; element: string; level: number; evidence: string }[]; checkpoints?: { id: string; status: 'ok' | 'gap'; note: string }[]; risks?: string[] }
 export interface MaturityArea { id: string; name: string; elements: string[]; levels: Record<string, string>; sort: number; scope?: 'hr' | 'ax' }
 export interface MaturityScore { diagnosis_id: string; area_id: string; element: string; level: number; evidence: string | null; source: string | null }
@@ -66,4 +66,21 @@ export interface Report { diagnosis_id: string; sections: ReportSections; status
 
 export const STATUS_LABEL: Record<DiagStatus, string> = { setup: '설계', collecting: '수집 중', analyzing: '분석', review: 'HCG 검수', published: '발행 완료', closed: '종료' };
 export const TRACK_LABEL: Record<Track, string> = { exec: '임원', leader: '조직장', staff: '구성원' };
-export const DIM_LABEL: Record<string, string> = { unit: '조직', level: '직급', role: '직책', tenure: '근속', age: '연령' };
+export const DIM_LABEL: Record<string, string> = { unit: '조직', level: '직급', role: '직책', tenure: '근속', age: '연령', gender: '성별', job: '직군', emp: '고용 형태' };
+
+// ---- 킥오프 · 진단 설계 · 컨설턴트 메모 · 이슈 ----
+export interface CompanyProfile { industry?: string; founded?: string; revenue?: string; employees?: string; sites?: string; business?: string; structure?: string; hr_status?: string; changes?: string }
+export interface Kickoff { diagnosis_id: string; company: CompanyProfile; updated_at: string }
+export interface KickoffNote { id: string; diagnosis_id: string; author_name: string; author_role: string | null; purpose: string | null; background: string | null; expectation: string | null; user_id: string | null; created_at: string; updated_at: string }
+export interface InterviewQ { id: string; diagnosis_id: string; track: Track; domain_id: string | null; question: string; intent: string | null; origin: 'std' | 'custom'; sort: number }
+export interface Benchmark { id: string; diagnosis_id: string; metric: string; ours: string | null; peer: string | null; source: string | null; note: string | null; sort: number }
+export type NoteTarget = 'document' | 'interview' | 'kickoff' | 'survey' | 'issue' | 'general';
+export interface HcgNote { id: string; diagnosis_id: string; target_type: NoteTarget; target_id: string | null; target_label: string | null; body: string; author: string | null; created_at: string }
+export interface IssueTopic { id: string; module: string; module_name: string; name: string; description: string | null; domain_id: string | null; sort: number }
+export type IssueStatus = 'draft' | 'asking' | 'answered' | 'confirmed' | 'dropped';
+export interface DiagIssue {
+  id: string; diagnosis_id: string; code: string | null; topic_id: string | null; key_id: string | null; domain_id: string | null;
+  title: string; finding: string | null; evidence: { source: string; text: string }[]; certainty: string | null; severity: number | null; impact: number | null; library_id: string | null;
+  origin: 'ai' | 'hcg'; status: IssueStatus; shared: boolean; ask: string | null; reply: string | null; replied_at: string | null;
+  hcg_note: string | null; reviewed_at: string | null; reviewed_by: string | null; sort: number; updated_at: string;
+}

@@ -7,6 +7,7 @@ import { TRACK_LABEL, type Domain, type InterviewRecord, type RecordStatus, type
 import { TRACK_CODE } from '../../lib/journey';
 import { useRecords, useInvites } from '../../lib/useJourney';
 import { useRoom } from '../../components/secure/SecureRoom';
+import { HcgNotes } from '../../components/secure/HcgNotes';
 import { Button, ErrorBox, Modal, Pill, inputCls, useToast } from '../../components/ui';
 
 const ST: Record<RecordStatus, [string, string]> = {
@@ -49,7 +50,9 @@ export default function RoomInterviews() {
   };
 
   const questionnaire = async (track: Track) => {
-    const g = await q<{ question: string }[]>(supabase.from('interview_guides').select('question').eq('track', track).in('module', ['core', ...diag.modules]).order('sort'));
+    // 진단 설계에서 고친 문항을 쓴다 (없으면 표준 템플릿)
+    let g = await q<{ question: string }[]>(supabase.from('diag_interview_q').select('question').eq('diagnosis_id', diag.id).eq('track', track).order('sort'));
+    if (!g.length) g = await q<{ question: string }[]>(supabase.from('interview_guides').select('question').eq('track', track).in('module', ['core', ...diag.modules]).order('sort'));
     const body = [`[${diag.orgs?.name ?? ''}] 조직·인사 진단 서면 인터뷰 질문지 (${TRACK_LABEL[track]})`, '',
       '· 답변은 익명으로 종합되어 진단에만 쓰이며, 개별 답변 원문은 회사에 전달되지 않습니다.',
       '· 이름은 적지 않으셔도 됩니다. 떠오르는 대로 편하게, 구체적인 예를 들어 주시면 큰 도움이 됩니다.', '',
@@ -67,7 +70,7 @@ export default function RoomInterviews() {
       <div className="min-w-0 flex flex-col gap-3">
         <div className="flex items-end justify-between gap-4 flex-wrap">
           <div>
-            <div className="text-[11px] font-semibold text-fuchsia-600 tracking-wide">STEP 4 · 인터뷰</div>
+            <div className="text-[11px] font-semibold text-fuchsia-600 tracking-wide">STEP 5 · 인터뷰</div>
             <h1 className="text-[22px] font-bold mt-0.5">인터뷰 {list.length}명 · 완료 {list.filter((r) => r.status === 'done').length}명</h1>
             <p className="text-[12.5px] text-slate-500 mt-0.5">방문 인터뷰는 HCG가 녹취록을, 서면 인터뷰는 회사가 회수한 답변서를 올립니다. 둘 다 텍스트로 올리면 같은 방식으로 요약·검수됩니다.</p>
           </div>
@@ -211,6 +214,7 @@ function RecordPanel({ r, onChange, toast }: { r: InterviewRecord; onChange: () 
         {s && (isHcg || r.status === 'done') && (
           <SummaryView s={s} edit={isHcg && r.status === 'review'} onEdit={setDraft} />
         )}
+        {isHcg && s && <HcgNotes diagId={r.diagnosis_id} target="interview" targetId={r.id} label={`${r.code} ${r.label ?? ''}`.trim()} />}
         {isHcg && tr.data && (
           <div><button onClick={() => setShowRaw(!showRaw)} className="text-[11.5px] text-slate-500 underline">{showRaw ? '원문 닫기' : `원문 보기 · ${tr.data.body.length.toLocaleString()}자 · ${fmtTime(tr.data.created_at)}`}</button>
             {r.status === 'review' && !reup && <button onClick={() => setReup(true)} className="ml-3 text-[11.5px] text-slate-500 underline">기록 다시 올리기</button>}

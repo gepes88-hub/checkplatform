@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Navigate, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Lock, LogOut, Check, Eye, LayoutDashboard, ChevronDown } from 'lucide-react';
-import { useMessages } from './Thread';
+import { Lock, LogOut, Check, Eye, LayoutDashboard, ChevronDown, MessagesSquare } from 'lucide-react';
+import { Thread, useMessages } from './Thread';
 import { supabase, q } from '../../lib/supabase';
 import { cx, fmtDate } from '../../lib/format';
 import type { Diagnosis } from '../../lib/types';
@@ -17,7 +17,7 @@ import { Spinner, ErrorBox } from '../ui';
    - 안에서는: 어두운 프레임 + 세션 코드 + 접근 기록 + 일정 시간 자리를 비우면 화면 잠금
    - 나갈 때: 기록 남기고 목록으로 */
 
-interface RoomCtx { diag: Diagnosis; refresh: () => void; isHcg: boolean; viewer: string }
+interface RoomCtx { diag: Diagnosis; refresh: () => void; isHcg: boolean; viewer: string; openThread: () => void }
 const Ctx = createContext<RoomCtx | null>(null);
 export const useRoom = () => {
   const c = useContext(Ctx);
@@ -47,6 +47,9 @@ export function SecureRoom() {
   const [locked, setLocked] = useState(false);
   const lastActive = useRef(Date.now());
   const [preview, setPreview] = useState(false);
+  // 오른쪽 대화창: 기본으로 펼쳐 두고, 접은 상태는 기억한다
+  const [talk, setTalk] = useState(() => { try { return localStorage.getItem('room-thread') !== 'off'; } catch { return true; } });
+  const setTalkSaved = (v: boolean) => { setTalk(v); try { localStorage.setItem('room-thread', v ? 'on' : 'off'); } catch { /* 무시 */ } };
   const scroller = useRef<HTMLDivElement>(null);
   const loc = useLocation();
   // 단계를 옮기면 작업면을 맨 위부터 보여준다
@@ -99,7 +102,7 @@ export function SecureRoom() {
   );
 
   return (
-    <Ctx.Provider value={{ diag, refresh: () => qc.invalidateQueries({ queryKey: ['diag', id] }), isHcg, viewer }}>
+    <Ctx.Provider value={{ diag, refresh: () => qc.invalidateQueries({ queryKey: ['diag', id] }), isHcg, viewer, openThread: () => setTalkSaved(true) }}>
       {!opened && <Gate code={diag.code} org={diag.orgs?.name ?? ''} onDone={() => setOpened(true)} />}
       <div className={cx('h-screen bg-slate-950 text-slate-100 flex flex-col', opened && 'vault-open')}>
         {/* 상단 보안 바 — 홈·결제는 크게, 작업 화면(자료·설문·인터뷰·분석·보고서)은 한 줄로 */}
@@ -140,10 +143,14 @@ export function SecureRoom() {
         {(full || expand) && <JourneyRail diag={diag} />}
 
         {/* 본문 — 밝은 작업면 */}
-        <main className="flex-1 min-h-0 p-2 sm:p-2.5">
-          <div ref={scroller} className="h-full rounded-2xl room-surface text-slate-900 ring-1 ring-white/10 overflow-y-auto">
+        <main className="flex-1 min-h-0 p-2 sm:p-2.5 flex gap-2 sm:gap-2.5">
+          <div ref={scroller} className="flex-1 min-w-0 h-full rounded-2xl room-surface text-slate-900 ring-1 ring-white/10 overflow-y-auto">
             <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-5"><PayGate diag={diag} isHcg={isHcg}><Outlet /></PayGate></div>
           </div>
+          {/* 오른쪽 대화창 — 작업면과 분리된 별도 창. 접으면 얇은 탭만 남는다 */}
+          {talk
+            ? <div className="hidden lg:flex w-[21rem] xl:w-[23rem] shrink-0 h-full text-slate-900"><Thread diagId={diag.id} className="w-full h-full" onCollapse={() => setTalkSaved(false)} /></div>
+            : <ThreadTab diagId={diag.id} onOpen={() => setTalkSaved(true)} />}
         </main>
 
         <footer className="h-7 shrink-0 text-[11px] text-slate-500 flex items-center justify-between px-5">
@@ -255,7 +262,7 @@ function JourneyRail({ diag }: { diag: Diagnosis }) {
             : <span className="inline-flex items-center gap-1.5 text-amber-300"><span className="w-1.5 h-1.5 rounded-full bg-amber-400" />{diag.pay_status === 'requested' ? '입금 확인 대기' : '결제 대기'}</span>}
         </div>
       </div>
-      <div className="grid grid-cols-7 gap-2">
+      <div className="grid grid-cols-8 gap-2">
         {j.views.map((v, i) => {
           const def = STAGES[i];
           const range = stageRange(diag, def);
@@ -274,7 +281,7 @@ function JourneyRail({ diag }: { diag: Diagnosis }) {
                 <div className={cx('flex items-center gap-1.5 text-[12px] font-semibold truncate', v.state === 'next' || lock ? 'text-slate-400' : 'text-white')}><span className="mono text-[10px] text-slate-500">{i}</span>{v.label}</div>{dot}
               </div>
               <div className="mt-1.5 h-1 rounded-full bg-white/10"><div className={cx('h-full rounded-full', v.state === 'done' ? 'bg-emerald-400' : 'bg-gradient-to-r from-indigo-400 to-fuchsia-400')} style={{ width: `${v.progress}%` }} /></div>
-              <div className="mt-1 flex justify-between gap-1 text-[10.5px] text-slate-400"><span className="truncate">{v.sub}</span>{range && <span className="mono hidden xl:inline">{md(range[0])}{range[0].getTime() !== range[1].getTime() && v.key !== 'design' ? `–${md(range[1])}` : ''}</span>}</div>
+              <div className="mt-1 flex justify-between gap-1 text-[10.5px] text-slate-400"><span className="truncate">{v.sub}</span>{range && <span className="mono hidden 2xl:inline shrink-0">{md(range[0])}{range[0].getTime() !== range[1].getTime() && v.key !== 'design' ? `–${md(range[1])}` : ''}</span>}</div>
             </>
           );
           const cls = cx('relative block rounded-xl px-3 py-2 transition', lock && 'opacity-45 cursor-not-allowed',
@@ -285,6 +292,20 @@ function JourneyRail({ diag }: { diag: Diagnosis }) {
         })}
       </div>
     </div>
+  );
+}
+
+/** 접힌 대화창: 세로 탭 하나 (열린 요청 수 표시) */
+function ThreadTab({ diagId, onOpen }: { diagId: string; onOpen: () => void }) {
+  const msgs = useMessages(diagId);
+  const open = (msgs.data ?? []).filter((m) => m.kind === 'request' && !m.resolved).length;
+  const n = msgs.data?.length ?? 0;
+  return (
+    <button onClick={onOpen} title="대화창 펼치기" className="hidden lg:flex relative w-11 shrink-0 h-full rounded-2xl bg-white/[.06] ring-1 ring-white/10 hover:bg-white/10 flex-col items-center pt-4 gap-3 text-slate-300">
+      <MessagesSquare size={17} />
+      <span className="text-[11.5px] font-semibold tracking-widest" style={{ writingMode: 'vertical-rl' }}>요청 · 대화 {n ? `(${n})` : ''}</span>
+      {open > 0 && <span className="absolute top-2 right-1.5 min-w-[16px] h-[16px] px-1 rounded-full bg-rose-500 text-white text-[9.5px] font-bold flex items-center justify-center">{open}</span>}
+    </button>
   );
 }
 

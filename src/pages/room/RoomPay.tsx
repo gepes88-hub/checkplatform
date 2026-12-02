@@ -7,7 +7,6 @@ import { cx, fmtTime } from '../../lib/format';
 import type { Module, Quote } from '../../lib/types';
 import { won, TOTAL_WEEKS } from '../../lib/journey';
 import { useRoom } from '../../components/secure/SecureRoom';
-import { Thread } from '../../components/secure/Thread';
 import { Button, ErrorBox, useToast } from '../../components/ui';
 
 const WEEKS: [string, [string, string][], string][] = [
@@ -18,13 +17,12 @@ const WEEKS: [string, [string, string][], string][] = [
 ];
 
 export default function RoomPay() {
-  const { diag, isHcg, refresh } = useRoom();
+  const { diag, isHcg, refresh, openThread } = useRoom();
   const toast = useToast();
   const [debrief, setDebrief] = useState(Boolean(diag.quote?.debrief));
   const [method, setMethod] = useState<'invoice' | 'card'>('invoice');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<unknown>(null);
-  const [talk, setTalk] = useState(false);
 
   const quote = useQuery({ queryKey: ['quote', diag.id, debrief], queryFn: () => q<Quote>(supabase.rpc('diag_quote', { p_diag: diag.id, p_debrief: debrief })) });
   const mods = useQuery({ queryKey: ['modules'], queryFn: () => q<Module[]>(supabase.from('modules').select('*').order('sort')) });
@@ -115,7 +113,6 @@ export default function RoomPay() {
           </div>
         </div>
 
-        {(talk || isHcg) && <Thread diagId={diag.id} compact />}
       </div>
 
       <aside className="flex flex-col gap-3">
@@ -167,7 +164,7 @@ export default function RoomPay() {
           {diag.pay_status === 'paid' && <Link to={`/room/${diag.id}`} className="mt-3.5 block text-center w-full text-[13px] font-bold text-white grad-btn rounded-xl py-3">진단실 홈으로</Link>}
           <div className="mt-2 grid grid-cols-2 gap-1.5">
             <button onClick={printQuote} disabled={!shown || shown.custom} className="text-[11.5px] font-semibold ring-1 ring-slate-200 rounded-lg py-2 inline-flex items-center justify-center gap-1 disabled:opacity-40"><FileDown size={13} />견적서 PDF</button>
-            <button onClick={() => setTalk(true)} className="text-[11.5px] font-semibold ring-1 ring-slate-200 rounded-lg py-2 inline-flex items-center justify-center gap-1"><MessageCircle size={13} />컨설턴트와 상담</button>
+            <button onClick={openThread} className="text-[11.5px] font-semibold ring-1 ring-slate-200 rounded-lg py-2 inline-flex items-center justify-center gap-1"><MessageCircle size={13} />컨설턴트와 상담</button>
           </div>
         </div>
 

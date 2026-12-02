@@ -3,7 +3,6 @@ import { Link, Navigate } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { cx, fmtDate } from '../../lib/format';
 import { useRoom } from '../../components/secure/SecureRoom';
-import { Thread } from '../../components/secure/Thread';
 import { useJourney } from '../../lib/useJourney';
 import { TOTAL_WEEKS } from '../../lib/journey';
 import type { DocRequest } from '../../lib/types';
@@ -26,10 +25,14 @@ export default function RoomHome() {
 
   // ---- 우리 회사가 할 일 ----
   const client: Todo[] = [];
-  j.docs.filter((r) => r.status === 'revise').forEach((r) => client.push({ tag: '보완 요청', tone: 'rose', title: <><b>{r.title}</b> 다시 올려 주세요</>, sub: r.hcg_note ?? undefined, to: 'documents', cta: '올리기' }));
-  if (!units.length) client.push({ tag: '킥오프', tone: 'violet', title: <>조직 구분과 <b>조직별 인원</b>을 등록해 주세요</>, sub: '설문 응답률과 조직별 분석의 기준이 됩니다', to: 'design', cta: '등록하기' });
+  j.docs.filter((r) => r.status === 'revise').forEach((r) => client.push({ tag: '보완 요청', tone: 'rose', title: <><b>{r.title}</b> 다시 올려 주세요</>, sub: r.hcg_note ?? undefined, to: 'kickoff?tab=docs', cta: '올리기' }));
+  if (!j.company) client.push({ tag: '킥오프', tone: 'violet', title: <>회사 <b>기본 정보</b>를 적어 주세요</>, sub: '업종·규모·사업 현황을 진단의 출발점으로 씁니다', to: 'kickoff', cta: '작성하기' });
+  if (!j.notes) client.push({ tag: '킥오프', tone: 'violet', title: <>진단 <b>목적과 배경</b>을 적어 주세요</>, sub: '대표·인사 담당 등 주요 인원이 각자 쓰면 좋습니다', to: 'kickoff?tab=purpose', cta: '작성하기' });
+  if (!units.length) client.push({ tag: '설계', tone: 'violet', title: <>조직 구분과 <b>조직별 인원</b>을 등록해 주세요</>, sub: '설문 응답률과 조직별 분석의 기준이 됩니다', to: 'design?tab=survey', cta: '등록하기' });
   const left = j.docs.filter((r) => r.status === 'requested').length;
-  if (left) client.push({ tag: '자료', tone: 'indigo', title: <>요청 자료 <b>{left}건</b>이 남았습니다</>, sub: `전체 ${j.docs.length}건 중 ${j.docIn}건 제출`, to: 'documents', cta: '올리기' });
+  if (left) client.push({ tag: '자료', tone: 'indigo', title: <>요청 자료 <b>{left}건</b>이 남았습니다</>, sub: `전체 ${j.docs.length}건 중 ${j.docIn}건 제출`, to: 'kickoff?tab=docs', cta: '올리기' });
+  const asks = j.issues.filter((x) => x.status === 'asking').length;
+  if (asks && !isHcg) client.push({ tag: '이슈 확인', tone: 'rose', title: <>HCG가 확인을 요청한 이슈 <b>{asks}건</b></>, sub: '답변이나 자료를 보내 주시면 이슈를 확정합니다', to: 'analysis', cta: '답변하기' });
   if (!diag.survey_open && j.resp === 0) client.push({ tag: '설문', tone: 'violet', title: <>직원 설문을 <b>배포</b>해 주세요</>, sub: '링크·QR을 사내 공지로 보내면 됩니다', to: 'survey', cta: '설문 열기' });
   else if (diag.survey_open) client.push({ tag: '설문', tone: rate != null && rate < 50 ? 'amber' : 'violet', title: <>설문 응답 독려 {rate != null && <b>— 응답률 {rate}%</b>}</>, sub: '조직별 70% 이상을 권장합니다', to: 'survey', cta: '현황 보기' });
   const written = j.records.filter((r) => r.mode === 'written');
@@ -39,14 +42,16 @@ export default function RoomHome() {
   // ---- HCG가 할 일 ----
   const hcg: Todo[] = [];
   const toReview = j.docs.filter((r) => r.status === 'uploaded').length;
-  if (toReview) hcg.push({ tag: '검토', tone: 'violet', title: <>올라온 자료 <b>{toReview}건 검토</b></>, sub: `확인 완료 ${j.docDone} / ${j.docs.length}건`, to: 'documents' });
+  if (toReview) hcg.push({ tag: '검토', tone: 'violet', title: <>올라온 자료 <b>{toReview}건 검토</b></>, sub: `확인 완료 ${j.docDone} / ${j.docs.length}건`, to: 'kickoff?tab=docs' });
   const recReview = j.records.filter((r) => r.status === 'review').length;
   if (recReview) hcg.push({ tag: '검수', tone: 'violet', title: <>인터뷰 요약 <b>{recReview}건 검수</b></>, sub: '검수해야 분석에 반영됩니다', to: 'interviews' });
   const recUp = j.records.filter((r) => r.status === 'uploaded' || r.status === 'failed').length;
   if (recUp) hcg.push({ tag: '요약', tone: 'indigo', title: <>인터뷰 기록 <b>{recUp}건 요약</b></>, to: 'interviews' });
   j.records.filter((r) => r.mode === 'visit' && r.status === 'planned' && r.scheduled_at && new Date(r.scheduled_at).getTime() > Date.now() - 86400000)
     .slice(0, 2).forEach((r) => hcg.push({ tag: '방문', tone: 'slate', title: <>{r.code} {r.label ?? ''} 방문 인터뷰 <b>{fmtDate(r.scheduled_at, true)}</b></>, to: 'interviews' }));
-  if (diag.status === 'review') hcg.push({ tag: '발행', tone: 'rose', title: <>교차 분석 이슈 <b>검수 · 고객 공개</b></>, to: 'analysis' });
+  const answered = j.issues.filter((x) => x.status === 'answered').length;
+  if (answered && isHcg) hcg.push({ tag: '답변', tone: 'rose', title: <>고객이 답변한 이슈 <b>{answered}건</b> 확인</>, sub: '답변을 보고 확정하거나 다시 질문합니다', to: 'analysis' });
+  if (diag.status === 'review') hcg.push({ tag: '확정', tone: 'rose', title: <>이슈 확정 <b>{j.resolved} / {j.issues.length}</b></>, sub: '모두 확정·제외하면 보고서를 공개할 수 있습니다', to: 'analysis' });
   else if (j.resp >= 5 && !['published', 'closed'].includes(diag.status)) hcg.push({ tag: '분석', tone: 'slate', title: <>교차 분석 · 이슈 검수</>, sub: '설문 마감과 인터뷰 검수 후 시작', to: 'analysis' });
 
   const nowStages = j.views.filter((v) => v.state === 'now').map((v) => v.label.replace(' · ', '·'));
@@ -63,7 +68,7 @@ export default function RoomHome() {
   const unitRows = units.slice(0, 5).map((u) => ({ n: u.name, done: j.byUnit[u.name] ?? 0, total: u.headcount ?? 0 }));
 
   return (
-    <div className="grid xl:grid-cols-[minmax(0,1fr)_330px] gap-4">
+    <div>
       <div className="min-w-0 flex flex-col gap-4">
         <div className="flex items-end justify-between gap-4">
           <div>
@@ -81,14 +86,13 @@ export default function RoomHome() {
         <div className="rounded-2xl glass ring-1 ring-slate-200 p-4">
           <div className="text-[13px] font-bold mb-3">진단 근거 수집 현황 <span className="font-normal text-slate-500 text-[12px] ml-1">— 네 가지 근거가 모일수록 교차 분석의 신뢰도가 높아집니다</span></div>
           <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-3">
-            <Evidence label="규정 · 문서" tone="sky" big={inOf(docsReg)} of={`/ ${docsReg.length}건`} pct={docsReg.length ? inOf(docsReg) / docsReg.length : 0} rows={cats(docsReg)} foot={`확인 완료 ${doneOf(docsReg)} · 보완 ${docsReg.filter((r) => r.status === 'revise').length}`} to="documents" />
+            <Evidence label="규정 · 문서" tone="sky" big={inOf(docsReg)} of={`/ ${docsReg.length}건`} pct={docsReg.length ? inOf(docsReg) / docsReg.length : 0} rows={cats(docsReg)} foot={`확인 완료 ${doneOf(docsReg)} · 보완 ${docsReg.filter((r) => r.status === 'revise').length}`} to="kickoff?tab=docs" />
             <Evidence label="설문" tone="violet" big={j.resp} of={j.headcount ? `/ ${j.headcount}명` : '명'} pct={j.headcount ? j.resp / j.headcount : 0} rows={unitRows} foot={diag.survey_open ? `응답률 ${rate ?? '-'}% · 받는 중` : j.resp ? '마감' : '배포 전'} to="survey" />
             <Evidence label="인터뷰" tone="fuchsia" big={j.ivDone} of={`/ ${j.ivTotal}명`} pct={j.ivTotal ? j.ivDone / j.ivTotal : 0} rows={ivBy.filter((x) => x.total)} foot={`방문 ${j.records.filter((r) => r.mode === 'visit').length} · 서면 ${written.length}${j.invites.length ? ` · AI ${j.invites.length}` : ''}`} to="interviews" />
-            <Evidence label="인사 데이터" tone="emerald" big={inOf(docsData)} of={`/ ${docsData.length}종`} pct={docsData.length ? inOf(docsData) / docsData.length : 0} rows={docsData.map((r) => ({ n: r.title.replace(/\s*\(.*\)/, ''), done: r.status === 'requested' ? 0 : 1, total: 1 }))} foot={`확인 완료 ${doneOf(docsData)} / ${docsData.length}`} to="documents" />
+            <Evidence label="인사 데이터" tone="emerald" big={inOf(docsData)} of={`/ ${docsData.length}종`} pct={docsData.length ? inOf(docsData) / docsData.length : 0} rows={docsData.map((r) => ({ n: r.title.replace(/\s*\(.*\)/, ''), done: r.status === 'requested' ? 0 : 1, total: 1 }))} foot={`확인 완료 ${doneOf(docsData)} / ${docsData.length}`} to="kickoff?tab=docs" />
           </div>
         </div>
       </div>
-      <Thread diagId={diag.id} className="xl:sticky xl:top-0 xl:h-[calc(100vh-15rem)] min-h-[24rem]" />
     </div>
   );
 }

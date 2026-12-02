@@ -33,7 +33,7 @@ export default function SampleReport() {
   return (
     <div className="grid lg:grid-cols-[200px_minmax(0,1fr)] xl:grid-cols-[200px_minmax(0,1fr)_260px] gap-4">
       <aside className="flex flex-col gap-1.5">
-        <div className="text-[11px] font-semibold text-fuchsia-600 tracking-wide">STEP 6 · 보고서 · 샘플</div>
+        <div className="text-[11px] font-semibold text-fuchsia-600 tracking-wide">STEP 7 · 보고서 · 샘플</div>
         <div className="text-[11.5px] text-slate-500 mb-1">가상 기업 (주)샘플테크 · {title}</div>
         {TOC.map((t, i) => (
           <button key={t} onClick={() => setPage(i)} className={cx('rounded-xl px-3 py-2.5 text-[12px] flex items-center gap-2 text-left', i === page ? 'bg-white ring-1 ring-violet-300 font-bold' : 'text-slate-600 hover:bg-white/70')}>

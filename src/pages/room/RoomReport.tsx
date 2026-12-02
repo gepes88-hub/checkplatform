@@ -10,6 +10,8 @@ import { MaturityBar, posTone } from '../../components/charts';
 import { useAnalysis } from './RoomAnalysis';
 import SampleReport from './SampleReport';
 import { publishedTree } from '../../lib/issueTree';
+import { withLiveIssues } from '../../lib/issues';
+import { useDiagIssues } from '../../lib/useJourney';
 
 const SRC: Record<string, string> = { survey: '설문', interview: '인터뷰', document: '제도 문서', data: 'HR 데이터' };
 const CERT_TONE: Record<string, 'emerald' | 'indigo' | 'slate'> = { 확실: 'emerald', '가능성 높음': 'indigo', '통상 그러함': 'slate' };
@@ -33,6 +35,7 @@ function RealReport() {
   const areas = useQuery({ queryKey: ['mat-areas'], queryFn: () => q<MaturityArea[]>(supabase.from('maturity_areas').select('*').order('sort')) });
   const scores = useQuery({ queryKey: ['mat', diag.id], queryFn: () => q<MaturityScore[]>(supabase.from('maturity_scores').select('*').eq('diagnosis_id', diag.id)) });
   const domName = (id: string) => domains.data?.find((d) => d.id === id)?.name ?? id;
+  const live = useDiagIssues(diag.id, isHcg);
 
   const generate = async () => {
     setBusy('gen'); setErr(null);
@@ -43,7 +46,7 @@ function RealReport() {
     setBusy('pub'); setErr(null);
     try {
       const { data: u } = await supabase.auth.getUser();
-      const r1 = await supabase.from('reports').update({ status: 'published', published_at: new Date().toISOString(), published_by: u.user?.id }).eq('diagnosis_id', diag.id);
+      const r1 = await supabase.from('reports').update({ ...(live.data?.length && rep.data ? { sections: withLiveIssues(rep.data.sections, live.data) } : {}), status: 'published', published_at: new Date().toISOString(), published_by: u.user?.id }).eq('diagnosis_id', diag.id);
       if (r1.error) throw r1.error;
       await supabase.from('diagnoses').update({ status: 'published', survey_open: false }).eq('id', diag.id);
       await logAccess(diag.id, 'publish');
@@ -55,7 +58,8 @@ function RealReport() {
   // 고객(또는 고객 화면 미리보기)은 발행된 보고서만 본다
   const r = rep.data && (isHcg || rep.data.status === 'published') ? rep.data : null;
   // HCG가 '보류'한 이슈는 보고서에서 뺀다
-  const s = r?.sections;
+  // 발행 전 HCG 미리보기: 분석 화면에서 확정한 이슈로 바꿔 끼운다
+  const s = r && r.status !== 'published' && isHcg ? withLiveIssues(r.sections, live.data) : r?.sections;
   const tree = publishedTree(s);
 
   if (!r) {

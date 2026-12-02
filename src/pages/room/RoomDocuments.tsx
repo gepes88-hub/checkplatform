@@ -6,6 +6,7 @@ import { cx, fmtTime } from '../../lib/format';
 import type { Checkpoint, Doc, DocRequest, DocReqStatus } from '../../lib/types';
 import { useRoom } from '../../components/secure/SecureRoom';
 import { postMessage } from '../../components/secure/Thread';
+import { HcgNotes } from '../../components/secure/HcgNotes';
 import { useDocRequests } from '../../lib/useJourney';
 import { Button, ErrorBox, Modal, inputCls, useToast } from '../../components/ui';
 
@@ -106,8 +107,7 @@ export default function RoomDocuments() {
       <div className="min-w-0 flex flex-col gap-3">
         <div className="flex items-end justify-between gap-4 flex-wrap">
           <div>
-            <div className="text-[11px] font-semibold text-sky-600 tracking-wide">STEP 2 · 자료 수집</div>
-            <h1 className="text-[22px] font-bold mt-0.5">진단에 필요한 자료 {list.length}건</h1>
+            <h2 className="text-[18px] font-bold">진단에 필요한 자료 {list.length}건</h2>
             <p className="text-[12.5px] text-slate-500 mt-0.5">선택한 진단에 맞춰 HCG가 목록을 만들었습니다. 행을 고르고 파일을 올리거나, 오른쪽 칸에 끌어다 놓으세요.</p>
           </div>
           <div className="flex gap-1.5 text-[11.5px] flex-wrap">
@@ -172,6 +172,7 @@ export default function RoomDocuments() {
                   </div>
                   <div className="text-[10.5px] text-slate-400 mt-0.5">{fmtTime(d.created_at)}</div>
                   {isHcg ? <DocCheck d={d} cpText={cpText} onRetry={() => extract(d.id)} /> : null}
+                  {isHcg && <HcgNotes diagId={diag.id} target="document" targetId={d.id} label={`${cur.title} · ${d.name}`} className="mt-2" />}
                 </div>
               ))}
               {!filesOf(cur.id).length && <div className="text-slate-400">아직 올린 파일이 없습니다.</div>}
