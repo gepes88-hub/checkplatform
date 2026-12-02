@@ -148,7 +148,7 @@ export function SecureRoom() {
             <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-5"><PayGate diag={diag} isHcg={isHcg}><Outlet /></PayGate></div>
           </div>
           {/* 오른쪽 대화창 — 작업면과 분리된 별도 창. 접으면 얇은 탭만 남는다 */}
-          {talk
+          {seg === 'pay' ? null : talk
             ? <div className="hidden lg:flex w-[21rem] xl:w-[23rem] shrink-0 h-full text-slate-900"><Thread diagId={diag.id} className="w-full h-full" onCollapse={() => setTalkSaved(false)} /></div>
             : <ThreadTab diagId={diag.id} onOpen={() => setTalkSaved(true)} />}
         </main>
@@ -350,7 +350,6 @@ function RailPills({ diag, expanded, onToggle }: { diag: Diagnosis; expanded: bo
   const j = useJourney(diag);
   const loc = useLocation();
   const seg = loc.pathname.split('/')[3] ?? '';
-  const rep = reportDate(diag);
   return (
     <div className="flex-1 min-w-0 flex items-center gap-1.5 overflow-hidden">
       <div className="flex-1 min-w-0 flex items-center gap-1 overflow-x-auto no-scrollbar">
@@ -372,7 +371,7 @@ function RailPills({ diag, expanded, onToggle }: { diag: Diagnosis; expanded: bo
         })}
       </div>
       <span className="hidden lg:inline text-[11px] text-slate-400 shrink-0 whitespace-nowrap">
-        {j.paid ? <>{j.week}주차{rep && <> · 보고회 <b className="text-slate-200">{dday(rep)}</b></>}</> : <span className="text-amber-300">결제 대기</span>}
+        {j.paid ? <>{j.week}주차</> : <span className="text-amber-300">결제 대기</span>}
       </span>
       <button onClick={onToggle} title={expanded ? '진단 여정 접기' : '진단 여정 펼치기'} className={cx('shrink-0 w-8 h-8 rounded-lg inline-flex items-center justify-center hover:bg-white/10', expanded ? 'text-white bg-white/10' : 'text-slate-400')}>
         <ChevronDown size={15} className={cx('transition', expanded && 'rotate-180')} />
