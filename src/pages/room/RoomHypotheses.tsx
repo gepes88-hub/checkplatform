@@ -93,7 +93,7 @@ export default function RoomHypotheses() {
       {!list.length && <Card><Empty icon={<Lightbulb size={18} />} title={open ? '아직 가설이 없습니다' : '인터뷰를 종료하면 가설이 만들어집니다'}>{busy ? 'elizax가 가설을 세우고 있습니다 (30초~1분)' : ''}</Empty></Card>}
       <div className="grid xl:grid-cols-2 gap-3">
         {list.map((h, i) => (
-          <HypCard key={h.id} h={h} no={i + 1} topic={tname(h.topic_id)} comments={(comments.data ?? []).filter((c) => c.hypothesis_id === h.id)} canEdit={isHcg} me={profile?.full_name || profile?.email?.split('@')[0] || 'HCG 컨설턴트'} meId={profile?.id ?? null} onChanged={reload} />
+          <HypCard key={h.id} h={h} no={i + 1} topic={tname(h.topic_id)} comments={(comments.data ?? []).filter((c) => c.hypothesis_id === h.id)} canEdit={isHcg} me={diag.settings.consultant?.name || profile?.full_name || profile?.email?.split('@')[0] || '컨설턴트'} meId={profile?.id ?? null} onChanged={reload} />
         ))}
       </div>
       <AddHyp open={adding} onClose={() => setAdding(false)} topics={topics.data ?? []} sort={list.length + 1} onAdded={() => { setAdding(false); reload(); }} />
@@ -136,9 +136,9 @@ function HypCard({ h, no, topic, comments, canEdit, me, meId, onChanged }: { h: 
         <div className="mt-auto border-t border-slate-100 bg-amber-50/30 px-4 py-3 space-y-2.5">
           {comments.map((c) => (
             <div key={c.id} className="group flex gap-2 text-[12.5px]">
-              <ConsultantMark size={22} />
+              <ConsultantMark size={22} photo={diag.settings.consultant?.photo} />
               <div className="flex-1 min-w-0">
-                <div className="text-[11px] text-slate-500"><b className="text-slate-800">{c.author_name ?? 'HCG 컨설턴트'}</b> 컨설턴트 의견 · {fmtTime(c.created_at).slice(5)}</div>
+                <div className="text-[11px] text-slate-500"><b className="text-slate-800">HCG {c.author_name ?? '컨설턴트'}</b> 컨설턴트 의견 · {fmtTime(c.created_at).slice(5)}</div>
                 <div className="mt-0.5 whitespace-pre-wrap text-slate-800">{c.body}</div>
               </div>
               {canEdit && <button onClick={() => delC(c.id)} className="opacity-0 group-hover:opacity-100 text-slate-300 hover:text-rose-600 self-start"><Trash2 size={12} /></button>}
@@ -146,7 +146,7 @@ function HypCard({ h, no, topic, comments, canEdit, me, meId, onChanged }: { h: 
           ))}
           {canEdit && (
             <div className="flex gap-2 items-end">
-              <ConsultantMark size={22} />
+              <ConsultantMark size={22} photo={diag.settings.consultant?.photo} />
               <textarea value={text} onChange={(e) => setText(e.target.value)} rows={1} placeholder="컨설턴트 의견 (고객에게 보입니다)"
                 onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void add(); } }}
                 className="flex-1 resize-none text-[12.5px] bg-white rounded-lg ring-1 ring-amber-200 focus:ring-amber-400 outline-none px-2.5 py-1.5 max-h-28" />

@@ -28,8 +28,9 @@ export function AiTag({ label = 'elizax', className }: { label?: string; classNa
   );
 }
 
-/** 컨설턴트가 쓴 내용 표시 */
-export function ConsultantMark({ size = 22, className }: { size?: number; className?: string }) {
+/** 컨설턴트가 쓴 내용 표시. 담당 컨설턴트 사진이 있으면 사진(썸네일)을 쓴다 */
+export function ConsultantMark({ size = 22, className, photo }: { size?: number; className?: string; photo?: string }) {
+  if (photo) return <img src={photo} alt="컨설턴트" width={size} height={size} className={cx('shrink-0 rounded-full object-cover ring-2 ring-white', className)} style={{ width: size, height: size }} />;
   return (
     <span className={cx('shrink-0 inline-flex items-center justify-center rounded-full bg-amber-500 text-white', className)} style={{ width: size, height: size }} aria-label="컨설턴트">
       <UserRound size={Math.round(size * 0.62)} strokeWidth={2.4} />

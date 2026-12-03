@@ -7,6 +7,7 @@ import { cx, fmtTime } from '../../lib/format';
 import type { RoomMessage } from '../../lib/types';
 import { useSession } from '../../state/session';
 import { TAG_LABEL, tagFromPath } from '../../lib/journey';
+import { useRoom } from './SecureRoom';
 
 export function useMessages(diagId: string) {
   return useQuery({
@@ -29,6 +30,7 @@ const TAG_TONE: Record<string, string> = { kickoff: 'bg-sky-50 text-sky-700', de
 export function Thread({ diagId, className, compact, onCollapse }: { diagId: string; className?: string; compact?: boolean; onCollapse?: () => void }) {
   const loc = useLocation();
   const here = tagFromPath(loc.pathname);
+  const consultant = useRoom().diag.settings.consultant;   // 진단별 담당 컨설턴트 표시 (이름·사진)
   const { profile } = useSession();
   const qc = useQueryClient();
   const msgs = useMessages(diagId);
@@ -94,9 +96,10 @@ export function Thread({ diagId, className, compact, onCollapse }: { diagId: str
           const hcg = p?.is_hcg;
           return (
             <div key={m.id} className={cx('flex gap-2.5', mine && 'flex-row-reverse')}>
-              <span className={cx('w-7 h-7 shrink-0 rounded-full text-white text-[11px] font-bold flex items-center justify-center', hcg ? 'bg-amber-500' : 'bg-indigo-500')}>{(p?.name ?? '?').charAt(0)}</span>
+              {hcg && consultant?.photo ? <img src={consultant.photo} alt="" className="w-7 h-7 shrink-0 rounded-full object-cover" />
+                : <span className={cx('w-7 h-7 shrink-0 rounded-full text-white text-[11px] font-bold flex items-center justify-center', hcg ? 'bg-amber-500' : 'bg-indigo-500')}>{(p?.name ?? '?').charAt(0)}</span>}
               <div className={cx('min-w-0 max-w-[85%]', mine && 'text-right')}>
-                <div className="text-[11px] text-slate-500"><b className="text-slate-800">{p?.name ?? '…'}</b> {hcg ? 'HCG' : ''} · {fmtTime(m.created_at).slice(5)}
+                <div className="text-[11px] text-slate-500"><b className="text-slate-800">{hcg && consultant ? `HCG ${consultant.name}` : p?.name ?? '…'}</b> {hcg && !consultant ? 'HCG' : ''} · {fmtTime(m.created_at).slice(5)}
                   {m.tag && m.tag !== 'home' && filter !== m.tag && <span className={cx('ml-1.5 rounded px-1 py-px text-[9.5px] font-semibold', TAG_TONE[m.tag] ?? 'bg-slate-100 text-slate-500')}>#{TAG_LABEL[m.tag] ?? m.tag}</span>}</div>
                 <div className={cx('mt-1 inline-block text-left rounded-xl px-3 py-2 whitespace-pre-wrap break-words', mine ? 'bg-indigo-600 text-white rounded-tr-sm' : 'bg-slate-100 rounded-tl-sm')}>{body}</div>
                 {m.ref && (

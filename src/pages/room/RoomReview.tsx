@@ -253,7 +253,7 @@ function IssueDetail({ x, topics, keys, domains, locked, reviewer, onChanged }: 
     <div className="rounded-2xl bg-white ring-1 ring-violet-200 shadow-[0_20px_40px_-24px_rgba(124,58,237,.35)] flex flex-col overflow-hidden">
       <div className="px-4 py-3 border-b border-slate-100 space-y-2">
         <div className="flex items-center justify-between gap-2 text-[10.5px]">
-          {x.origin === 'hcg' ? <span className="inline-flex items-center gap-1 font-semibold text-amber-900 bg-amber-50 ring-1 ring-amber-200 rounded-full pl-0.5 pr-2 py-0.5"><ConsultantMark size={16} />컨설턴트 직접 추가</span>
+          {x.origin === 'hcg' ? <span className="inline-flex items-center gap-1 font-semibold text-amber-900 bg-amber-50 ring-1 ring-amber-200 rounded-full pl-0.5 pr-2 py-0.5"><ConsultantMark size={16} photo={diag.settings.consultant?.photo} />컨설턴트 직접 추가</span>
             : <AiTag label="elizax 가설" />}
           <span className={cx('font-semibold rounded-full px-2 py-0.5', st.cls)}>{st.label}{x.reviewed_by && (x.status === 'confirmed' || x.status === 'dropped') ? ` · ${x.reviewed_by}` : ''}</span>
         </div>

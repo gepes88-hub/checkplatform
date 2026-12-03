@@ -84,7 +84,7 @@ export default function RoomPay() {
             <div className="mt-3.5 grid grid-cols-3 gap-2 text-[12px]">
               <Mini k="대상 인원" v={emp ? `${emp.toLocaleString()}명` : '-'} s={shown?.tier ?? ''} />
               <Mini k="기간" v={`${TOTAL_WEEKS}주`} s="입금 확인 다음 날 시작" />
-              <Mini k="담당" v="HCG 컨설턴트" s="결제 후 1일 내 배정" />
+              <Mini k="담당" v={diag.settings.consultant ? `HCG ${diag.settings.consultant.name}` : 'HCG 컨설턴트'} s={diag.settings.consultant ? '담당 컨설턴트' : '결제 후 1일 내 배정'} />
             </div>
           </div>
           <div className="rounded-2xl glass ring-1 ring-slate-200 p-4">

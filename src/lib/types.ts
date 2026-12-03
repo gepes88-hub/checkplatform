@@ -6,7 +6,7 @@ export interface Org { id: string; name: string; industry: string | null; employ
 export interface Segments { unit: { name: string; headcount?: number }[]; level: string[]; role: string[]; tenure: string[]; age: string[]; gender?: string[]; job?: string[]; emp?: string[] }
 export interface Diagnosis {
   id: string; org_id: string; code: string; kind: 'health' | 'module' | 'ax'; modules: string[]; title: string; status: DiagStatus;
-  settings: { segments?: Segments; intro?: string; demo_off?: string[]; stats_shared?: boolean; hyp_open?: boolean; hyp_opened_at?: string }; survey_token: string; survey_open: boolean; due_date: string | null; created_at: string;
+  settings: { segments?: Segments; intro?: string; demo_off?: string[]; stats_shared?: boolean; hyp_open?: boolean; hyp_opened_at?: string; consultant?: { name: string; photo?: string } }; survey_token: string; survey_open: boolean; due_date: string | null; created_at: string;
   pay_status: PayStatus; pay_method: 'invoice' | 'card' | null; price_krw: number | null; quote: Quote | null; pay_requested_at: string | null; paid_at: string | null;
   orgs?: Org;
 }
