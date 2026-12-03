@@ -214,11 +214,11 @@ export default function RoomDocuments() {
 function DocCheck({ d, cpText, onRetry }: { d: Doc; cpText: Map<string, Checkpoint>; onRetry: () => void }) {
   if (d.status === 'extracting') return <div className="mt-2 text-[11.5px] text-violet-700 inline-flex items-center gap-1.5"><Loader2 size={12} className="animate-spin" />문서 점검 중</div>;
   if (d.status === 'failed') return <div className="mt-2 text-[11.5px] text-rose-600 flex items-center gap-2">{d.error}<button onClick={onRetry} className="text-slate-500"><RotateCw size={12} /></button></div>;
-  if (d.status !== 'done' || !d.extracted) return EXTRACTABLE.test(d.name) ? <button onClick={onRetry} className="mt-2 text-[11.5px] text-indigo-600 inline-flex items-center gap-1"><AiBot size={15} />AI 점검 실행</button> : <div className="mt-2 text-[11px] text-slate-400">원본 보관 (AI 점검 대상 아님)</div>;
+  if (d.status !== 'done' || !d.extracted) return EXTRACTABLE.test(d.name) ? <button onClick={onRetry} className="mt-2 text-[11.5px] text-indigo-600 inline-flex items-center gap-1"><AiBot size={15} />elizax 점검 실행</button> : <div className="mt-2 text-[11px] text-slate-400">원본 보관 (AI 점검 대상 아님)</div>;
   const e = d.extracted;
   return (
     <div className="mt-2">
-      <div className="flex items-center justify-between"><span className="text-[11.5px] font-bold text-slate-700 inline-flex items-center gap-1"><AiBot size={16} />AI 문서 점검 <span className="ml-1 text-[10px] font-semibold text-violet-700 bg-violet-50 rounded px-1.5 py-0.5">HCG만 보임</span></span><span className="text-[10.5px] text-slate-400">{e.doc_type}</span></div>
+      <div className="flex items-center justify-between"><span className="text-[11.5px] font-bold text-slate-700 inline-flex items-center gap-1"><AiBot size={16} />elizax 문서 점검 <span className="ml-1 text-[10px] font-semibold text-violet-700 bg-violet-50 rounded px-1.5 py-0.5">HCG만 보임</span></span><span className="text-[10.5px] text-slate-400">{e.doc_type}</span></div>
       {e.summary && <p className="text-[11.5px] text-slate-600 mt-1 leading-relaxed">{e.summary}</p>}
       <ul className="mt-1.5 space-y-1">
         {(e.checkpoints ?? []).map((c) => (

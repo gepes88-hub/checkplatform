@@ -84,7 +84,7 @@ function IssueBoard() {
     try {
       await fn('ai-report', { diagnosis_id: diag.id });
       await qc.invalidateQueries({ queryKey: ['report', diag.id] }); invalidate(); refresh();
-      toast('AI가 이슈 가설을 새로 만들었습니다. 확정·확인 중인 이슈는 그대로 둡니다');
+      toast('elizax가 이슈 가설을 새로 만들었습니다. 확정·확인 중인 이슈는 그대로 둡니다');
     } catch (e) { setErr(e); } finally { setBusy(null); }
   };
   const importOld = async () => {
@@ -115,7 +115,7 @@ function IssueBoard() {
         <ErrorBox error={err} />
         {!an.data ? <Empty icon={<AiBot size={22} />} title="먼저 설문을 집계해 주세요" action={<Link to="../stats" relative="path"><Button>설문 통계로 가기</Button></Link>}>설문 통계가 있어야 AI가 근거를 교차해 이슈 가설을 만들 수 있습니다.</Empty>
           : old ? <Empty icon={<Layers size={18} />} title={`보고서 초안에 이슈 ${old}개가 있습니다`} action={<Button onClick={importOld}>이슈 목록으로 가져오기</Button>}>예전 방식으로 만든 초안입니다. 가져오면 이슈마다 고객 확인과 확정을 진행할 수 있습니다.</Empty>
-          : <Empty icon={<AiBot size={22} />} title="AI로 이슈 가설을 만듭니다" action={<Button onClick={runAi} loading={busy === 'ai'}><AiBot size={16} />이슈 가설 만들기</Button>}>설문 통계, 검수된 인터뷰, 자료 점검, 성숙도, 킥오프 내용과 컨설턴트 메모를 교차해 표준 이슈 체계에 맞춰 가설을 세웁니다 (1~2분).</Empty>}
+          : <Empty icon={<AiBot size={22} />} title="elizax로 이슈 가설을 만듭니다" action={<Button onClick={runAi} loading={busy === 'ai'}><AiBot size={16} />이슈 가설 만들기</Button>}>설문 통계, 검수된 인터뷰, 자료 점검, 성숙도, 킥오프 내용과 컨설턴트 메모를 교차해 표준 이슈 체계에 맞춰 가설을 세웁니다 (1~2분).</Empty>}
       </Card>
     );
   }
@@ -134,7 +134,7 @@ function IssueBoard() {
           <span className="text-slate-400 ml-1">· 확정 {resolved} / {issues.length}</span>
         </div>
         <div className="flex gap-2">
-          {!isPub && <Button variant="secondary" size="sm" onClick={() => { if (confirm('AI가 이슈 가설을 다시 만듭니다. 가설 상태인 이슈만 바뀌고, 고객 확인 중이거나 확정한 이슈는 그대로 둡니다. 계속할까요?')) void runAi(); }} loading={busy === 'ai'}><AiBot size={15} />AI 가설 다시 만들기</Button>}
+          {!isPub && <Button variant="secondary" size="sm" onClick={() => { if (confirm('elizax가 이슈 가설을 다시 만듭니다. 가설 상태인 이슈만 바뀌고, 고객 확인 중이거나 확정한 이슈는 그대로 둡니다. 계속할까요?')) void runAi(); }} loading={busy === 'ai'}><AiBot size={15} />elizax 가설 다시 만들기</Button>}
           {!isPub && <button onClick={publish} disabled={resolved < issues.length || !count('confirmed') || busy === 'pub'} className="text-[12px] font-semibold text-white grad-btn rounded-lg px-3 py-1.5 inline-flex items-center gap-1 disabled:opacity-40" title={resolved < issues.length ? '모든 이슈를 확정하거나 제외해야 공개할 수 있습니다' : ''}><BadgeCheck size={13} />보고서 공개</button>}
         </div>
       </div>
@@ -254,7 +254,7 @@ function IssueDetail({ x, topics, keys, domains, locked, reviewer, onChanged }: 
       <div className="px-4 py-3 border-b border-slate-100 space-y-2">
         <div className="flex items-center justify-between gap-2 text-[10.5px]">
           {x.origin === 'hcg' ? <span className="inline-flex items-center gap-1 font-semibold text-amber-900 bg-amber-50 ring-1 ring-amber-200 rounded-full pl-0.5 pr-2 py-0.5"><ConsultantMark size={16} />컨설턴트 직접 추가</span>
-            : <AiTag label="AI 가설" />}
+            : <AiTag label="elizax 가설" />}
           <span className={cx('font-semibold rounded-full px-2 py-0.5', st.cls)}>{st.label}{x.reviewed_by && (x.status === 'confirmed' || x.status === 'dropped') ? ` · ${x.reviewed_by}` : ''}</span>
         </div>
         <div className="flex items-center gap-1.5 flex-wrap text-[11px]">
@@ -273,7 +273,7 @@ function IssueDetail({ x, topics, keys, domains, locked, reviewer, onChanged }: 
       </div>
 
       <div className="p-4 grid sm:grid-cols-2 gap-2.5 text-[12px] content-start">
-        {x.origin === 'ai' && <div className="sm:col-span-2 -mb-1 flex items-center gap-1.5 text-[10.5px] text-slate-500"><AiBot size={15} />AI가 수집 자료에서 찾은 근거입니다. 원문과 맞는지 확인해 주세요</div>}
+        {x.origin === 'ai' && <div className="sm:col-span-2 -mb-1 flex items-center gap-1.5 text-[10.5px] text-slate-500"><AiBot size={15} />elizax가 수집 자료에서 찾은 근거입니다. 원문과 맞는지 확인해 주세요</div>}
         {SRC.map((s) => {
           const ev = (x.evidence ?? []).filter((e) => e.source === s.key);
           return (
@@ -510,7 +510,7 @@ function MaturityPanel() {
   };
   return (
     <Card className="p-5">
-      <div className="flex items-center justify-between mb-4"><div className="font-semibold">{ax ? 'AX 수준 (Maturity)' : 'HR Maturity Level'}</div><span className="text-xs text-slate-500 inline-flex items-center gap-1.5">{isHcg && <AiBot size={15} />}자료 점검에서 AI가 판정 · {isHcg ? 'HCG가 조정' : 'HCG 확인'}</span></div>
+      <div className="flex items-center justify-between mb-4"><div className="font-semibold">{ax ? 'AX 수준 (Maturity)' : 'HR Maturity Level'}</div><span className="text-xs text-slate-500 inline-flex items-center gap-1.5">{isHcg && <AiBot size={15} />}자료 점검에서 elizax가 판정 · {isHcg ? 'HCG가 조정' : 'HCG 확인'}</span></div>
       <div className={cx('grid gap-1 text-[10px] text-slate-500 mb-4 max-w-lg', ax ? 'grid-cols-5' : 'grid-cols-4')}>{Array.from({ length: top }, (_, i) => i + 1).map((l) => <div key={l}>Lv{l} {(ax ? AX_LV : LV_LABEL)[l]}</div>)}</div>
       <div className="grid lg:grid-cols-2 gap-x-8 gap-y-5">
         {areas.map((a) => {

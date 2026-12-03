@@ -207,7 +207,7 @@ function RecordPanel({ r, onChange, toast }: { r: InterviewRecord; onChange: () 
               <Button size="sm" className="flex-1" loading={busy === 'up'} disabled={!text.trim()} onClick={() => upload(text, 'text')}>{isHcg ? '올리고 AI 요약' : '올리기'}</Button>
             </div>
             {r.status === 'failed' && <div className="text-[11px] text-rose-600 mt-1.5">{r.error} <button onClick={summarize} className="underline ml-1">다시 요약</button></div>}
-            {r.status === 'uploaded' && <button onClick={summarize} className="mt-2 text-[11.5px] text-indigo-600 inline-flex items-center gap-1"><AiBot size={15} />AI 요약 실행</button>}
+            {r.status === 'uploaded' && <button onClick={summarize} className="mt-2 text-[11.5px] text-indigo-600 inline-flex items-center gap-1"><AiBot size={15} />elizax 요약 실행</button>}
           </div>
         )}
         {!canUpload && ['planned', 'sent'].includes(r.status) && <div className="rounded-xl bg-slate-50 ring-1 ring-slate-200 p-3 text-slate-600">HCG 컨설턴트가 방문 인터뷰를 진행한 뒤 녹취록을 올립니다.</div>}
@@ -215,7 +215,7 @@ function RecordPanel({ r, onChange, toast }: { r: InterviewRecord; onChange: () 
         {!isHcg && r.status === 'review' && <div className="rounded-xl bg-slate-50 ring-1 ring-slate-200 p-3 text-slate-600"><b className="text-slate-800">HCG가 요약을 검수하고 있습니다.</b> 검수가 끝나면 익명 요약이 이곳에 보입니다.</div>}
 
         {s && (isHcg || r.status === 'done') && (
-          <SummaryView s={s} edit={isHcg && r.status === 'review'} onEdit={setDraft} ai={isHcg ? (r.status === 'review' ? 'AI 요약 초안 · 검수 전' : 'AI 요약 · 검수 완료') : undefined} />
+          <SummaryView s={s} edit={isHcg && r.status === 'review'} onEdit={setDraft} ai={isHcg ? (r.status === 'review' ? 'elizax 요약 초안 · 검수 전' : 'elizax 요약 · 검수 완료') : undefined} />
         )}
         {isHcg && s && <HcgNotes diagId={r.diagnosis_id} target="interview" targetId={r.id} label={`${r.code} ${r.label ?? ''}`.trim()} />}
         {isHcg && tr.data && (

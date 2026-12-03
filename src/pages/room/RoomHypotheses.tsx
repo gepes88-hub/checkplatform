@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Lightbulb, Plus, RotateCw, Search, Send, Trash2 } from 'lucide-react';
+import { Lightbulb, Plus, Search, Send, Trash2 } from 'lucide-react';
 import { supabase, q, fn } from '../../lib/supabase';
 import { cx, fmtTime } from '../../lib/format';
 import type { Diagnosis, HypComment, Hypothesis, IssueTopic } from '../../lib/types';
 import { useRoom } from '../../components/secure/SecureRoom';
 import { postMessage } from '../../components/secure/Thread';
-import { AiTag, ConsultantMark } from '../../components/AiMark';
+import { AiBot, AiTag, ConsultantMark } from '../../components/AiMark';
 import { useHypotheses, useRecords } from '../../lib/useJourney';
 import { topicModules } from '../../lib/issues';
 import { useSession } from '../../state/session';
@@ -49,7 +49,7 @@ export default function RoomHypotheses() {
     catch (e) { setErr(e); } finally { setBusy(null); }
   };
   const regen = async () => {
-    if (!confirm('AI 가설을 다시 만듭니다. AI가 만든 가설과 거기에 단 컨설턴트 의견은 지워지고, 컨설턴트가 직접 추가한 가설은 남습니다. 계속할까요?')) return;
+    if (!confirm('elizax 가설을 다시 만듭니다. elizax가 만든 가설과 거기에 단 컨설턴트 의견은 지워지고, 컨설턴트가 직접 추가한 가설은 남습니다. 계속할까요?')) return;
     setBusy('regen'); setErr(null);
     try { await fn('ai-report', { diagnosis_id: diag.id, mode: 'hypotheses' }); reload(); toast('가설을 다시 만들었습니다'); }
     catch (e) { setErr(e); } finally { setBusy(null); }
@@ -60,10 +60,10 @@ export default function RoomHypotheses() {
       <div>
         <div className="text-[11px] font-semibold text-amber-600 tracking-wide">STEP 4 · 초기 가설</div>
         <h1 className="text-[22px] font-bold mt-0.5">인터뷰에서 보인 이슈를 가설로 세웠습니다</h1>
-        <p className="text-[12.5px] text-slate-500 mt-0.5">킥오프에서 받은 회사 정보·진단 목적과 인터뷰 내용을 바탕으로 AI가 가설을 세우고, 컨설턴트가 의견을 덧붙입니다. 가설은 설문과 자료로 확인한 뒤 분석 단계에서 확정합니다.</p>
+        <p className="text-[12.5px] text-slate-500 mt-0.5">킥오프에서 받은 회사 정보·진단 목적과 인터뷰 내용을 바탕으로 AI(elizax)가 가설을 세우고, 컨설턴트가 의견을 덧붙입니다. 가설은 설문과 자료로 확인한 뒤 분석 단계에서 확정합니다.</p>
       </div>
       <div className="flex items-center gap-2 text-[12px]">
-        <span className="inline-flex items-center gap-1.5"><AiTag label="AI가 쓴 내용" /></span>
+        <span className="inline-flex items-center gap-1.5"><AiTag label="elizax가 쓴 내용" /></span>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 ring-1 ring-amber-200 pl-0.5 pr-2 py-0.5 text-[10.5px] font-semibold text-amber-900"><ConsultantMark size={16} />컨설턴트 의견</span>
       </div>
     </div>
@@ -81,16 +81,16 @@ export default function RoomHypotheses() {
         <div className={cx('rounded-2xl ring-1 px-4 py-3 flex items-center justify-between gap-3 flex-wrap', open ? 'bg-emerald-50/70 ring-emerald-200' : 'bg-amber-50/70 ring-amber-200')}>
           <div className="text-[12.5px]">
             {open ? <><b className="text-emerald-800">고객에게 공개 중</b><span className="text-slate-600 ml-2">{diag.settings.hyp_opened_at ? `${fmtTime(diag.settings.hyp_opened_at)} 인터뷰 종료` : ''} · 컨설턴트 의견도 바로 고객에게 보입니다</span></>
-              : <><b className="text-amber-800">인터뷰 진행 중</b><span className="text-slate-600 ml-2">검수 완료 {done} / {r.length}건 · 인터뷰를 종료하면 AI가 가설을 세우고 바로 고객에게 공개합니다</span></>}
+              : <><b className="text-amber-800">인터뷰 진행 중</b><span className="text-slate-600 ml-2">검수 완료 {done} / {r.length}건 · 인터뷰를 종료하면 elizax가 가설을 세우고 바로 고객에게 공개합니다</span></>}
           </div>
           <div className="flex gap-2">
-            {open && <Button variant="secondary" size="sm" onClick={regen} loading={busy === 'regen'}><RotateCw size={12} />AI 가설 다시 만들기</Button>}
+            {open && <Button variant="secondary" size="sm" onClick={regen} loading={busy === 'regen'}><AiBot size={15} />elizax 가설 다시 만들기</Button>}
             {open && <Button variant="secondary" size="sm" onClick={() => setAdding(true)}><Plus size={12} />가설 직접 추가</Button>}
             {!open && <Button size="sm" onClick={close} loading={busy === 'close'} disabled={!done}>인터뷰 종료 · 초기 가설 공개</Button>}
           </div>
         </div>
       )}
-      {!list.length && <Card><Empty icon={<Lightbulb size={18} />} title={open ? '아직 가설이 없습니다' : '인터뷰를 종료하면 가설이 만들어집니다'}>{busy ? 'AI가 가설을 세우고 있습니다 (30초~1분)' : ''}</Empty></Card>}
+      {!list.length && <Card><Empty icon={<Lightbulb size={18} />} title={open ? '아직 가설이 없습니다' : '인터뷰를 종료하면 가설이 만들어집니다'}>{busy ? 'elizax가 가설을 세우고 있습니다 (30초~1분)' : ''}</Empty></Card>}
       <div className="grid xl:grid-cols-2 gap-3">
         {list.map((h, i) => (
           <HypCard key={h.id} h={h} no={i + 1} topic={tname(h.topic_id)} comments={(comments.data ?? []).filter((c) => c.hypothesis_id === h.id)} canEdit={isHcg} me={profile?.full_name || profile?.email?.split('@')[0] || 'HCG 컨설턴트'} meId={profile?.id ?? null} onChanged={reload} />
@@ -117,7 +117,7 @@ function HypCard({ h, no, topic, comments, canEdit, me, meId, onChanged }: { h: 
       <div className="p-4">
         <div className="flex items-center gap-2">
           <span className="mono text-[11px] font-bold text-slate-400">H{no}</span>
-          {h.origin === 'ai' ? <AiTag label="AI 가설" /> : <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 ring-1 ring-amber-200 pl-0.5 pr-2 py-0.5 text-[10.5px] font-semibold text-amber-900"><ConsultantMark size={16} />컨설턴트 가설</span>}
+          {h.origin === 'ai' ? <AiTag label="elizax 가설" /> : <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 ring-1 ring-amber-200 pl-0.5 pr-2 py-0.5 text-[10.5px] font-semibold text-amber-900"><ConsultantMark size={16} />컨설턴트 가설</span>}
           {topic && <span className="text-[11px] text-slate-500 bg-slate-100 rounded px-1.5 py-0.5">{topic}</span>}
           {canEdit && <button onClick={del} className="ml-auto text-slate-300 hover:text-rose-600" title="가설 지우기"><Trash2 size={13} /></button>}
         </div>
