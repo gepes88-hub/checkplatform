@@ -6,7 +6,7 @@ import { Thread, useMessages } from './Thread';
 import { supabase, q } from '../../lib/supabase';
 import { cx, fmtDate } from '../../lib/format';
 import type { Diagnosis } from '../../lib/types';
-import { reportDate, dday, md, stageRange, STAGES, TOTAL_WEEKS } from '../../lib/journey';
+import { reportDate, md, stageRange, STAGES, TOTAL_WEEKS } from '../../lib/journey';
 import { useJourney } from '../../lib/useJourney';
 import { useSession } from '../../state/session';
 import { Mark } from '../Brand';
@@ -258,7 +258,7 @@ function JourneyRail({ diag }: { diag: Diagnosis }) {
             : <><span className="text-slate-200 font-semibold ml-1">결제 후 {TOTAL_WEEKS}주</span><span className="ml-2 text-slate-500 hidden sm:inline">결제하면 단계가 차례로 열립니다</span></>}
         </div>
         <div className="text-[11px] text-slate-400 shrink-0">
-          {j.paid ? rep && <>보고회 <span className="text-white font-semibold">{md(rep)} {dday(rep)}</span></>
+          {j.paid ? null
             : <span className="inline-flex items-center gap-1.5 text-amber-300"><span className="w-1.5 h-1.5 rounded-full bg-amber-400" />{diag.pay_status === 'requested' ? '입금 확인 대기' : '결제 대기'}</span>}
         </div>
       </div>
